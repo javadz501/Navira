@@ -26,7 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
  * Root composable. One [MapViewModel] instance is shared between the map and
  * settings (settings tweaks the same map/voice state), with a single
  * navigation host above the persistent map, passing the shared VM to every page. The first-run
- * [WelcomeScreen] gates everything else; the one-time [DonatePrompt] overlays the
+ * [WelcomeScreen] gates everything else; the one-time [DonateWalletDialog] overlays the
  * map once the app has earned it (see [Onboarding]).
  */
 @Composable
