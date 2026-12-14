@@ -835,9 +835,8 @@
     <string name="settings_about">درباره برنامه</string>
     <string name="settings_about_hint">Vela یک برنامهٔ نقشه و مسیریابی با هستهٔ مستقل از سرویس‌های نقشهٔ Google است: نقشهٔ پایه از کاشی‌های باز تأمین می‌شود، اما اطلاعات مکان‌ها، برخی داده‌های مسیریابی و زمان تقریبی رسیدن مبتنی بر ترافیک از Google دریافت می‌شوند. راهنمای صوتی Piper نیز روی خود گوشی اجرا می‌شود. این برنامه با مجوز GPLv3 منتشر شده و به Google Play Services نیاز ندارد.</string>
     <string name="settings_support">پشتیبانی</string>
-    <string name="settings_support_hint">Vela رایگان و بدون تبلیغات است. اگر برایتان مفید بوده است، حمایت مالی به ادامه توسعه آن کمک می‌کند. این کار کاملاً اختیاری است.</string>
+    <string name="settings_support_hint">Vela رایگان و بدون تبلیغات است. در صورت تمایل می‌توانید با کپی کردن یکی از نشانی‌های کیف پول زیر از ادامه توسعه آن حمایت کنید. این کار کاملاً اختیاری است.</string>
     <string name="settings_support_button">حمایت از Vela</string>
-    <string name="donate_no_browser">هیچ مرورگری برای باز کردن صفحه حمایت مالی نصب نیست</string>
     <string name="settings_version">نسخه</string>
     <string name="settings_version_line">Vela %1$s (بیلد %2$d)</string>
     <string name="settings_installer_play">نصب‌شده توسط %1$s. این نصب برای Android Auto پیکربندی شده است؛ به‌روزرسانی درون‌برنامه‌ای آن را لغو می‌کند، بنابراین از طریق همان نصب‌کننده به‌روزرسانی کنید.</string>
@@ -1015,9 +1014,13 @@
     <string name="settings_whatsnew_hint">یادداشت‌های انتشار مربوط به بیلد فعلی شما.</string>
     <string name="whatsnew_show_after_updates">نمایش تازه‌ها پس از به‌روزرسانی</string>
     <string name="welcome_donate_title">از Vela راضی هستید؟</string>
-    <string name="welcome_donate_body">Vela رایگان، بدون تبلیغات و با کمترین امکانات ساخته شده است. اگر برایتان مفید بوده است، یک حمایت مالی یک‌باره کوچک به تداوم آن کمک می‌کند. این کار کاملاً اختیاری است و این تنها باری است که پرسیده می‌شود. گزینه «پشتیبانی» نیز همیشه در تنظیمات وجود دارد.</string>
+    <string name="welcome_donate_body">Vela رایگان و بدون تبلیغات است. اگر مایلید از ادامه توسعه آن حمایت کنید، شبکه موردنظر را از فهرست زیر انتخاب و نشانی کیف پول آن را کپی کنید. این کار کاملاً اختیاری است و این تنها باری است که پرسیده می‌شود. نشانی‌ها همیشه در تنظیمات در دسترس‌اند.</string>
     <string name="welcome_donate_confirm">حمایت از Vela</string>
     <string name="welcome_donate_dismiss">شاید بعداً</string>
+    <string name="donate_wallet_intro">شبکهٔ موردنظر را انتخاب و نشانی آن را کپی کنید. انتقال وجه را فقط از طریق همان شبکه انجام دهید.</string>
+    <string name="donate_wallet_copy">کپی</string>
+    <string name="donate_wallet_copied">نشانی کیف پول کپی شد</string>
+    <string name="donate_wallet_close">بستن</string>
     <string name="mapvm_shortcut_set">%1$s روی %2$s تنظیم شد</string>
     <string name="mapvm_search_needs_recalibration">جستجو نیاز به کالیبراسیون مجدد دارد: %1$s</string>
     <string name="mapvm_offline_no_data">اتصال اینترنت ندارید. برای جست‌وجوی آفلاین، یک محدوده را از بخش تنظیمات ← نقشه‌های آفلاین دانلود کنید.</string>

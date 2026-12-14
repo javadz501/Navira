@@ -473,9 +473,8 @@
     <string name="settings_about">About</string>
     <string name="settings_about_hint">Vela is a degoogled maps client: open tiles for the basemap, scraped Google for places, routing and traffic-aware ETAs, and a Piper voice that runs on the phone. GPLv3. No Play Services required.</string>
     <string name="settings_support">Support</string>
-    <string name="settings_support_hint">Vela is free and ad-free. If it\'s become useful, a donation helps keep development going. Entirely optional.</string>
+    <string name="settings_support_hint">Vela is free and ad-free. If you wish, you can support its development by copying one of the wallet addresses below. Entirely optional.</string>
     <string name="settings_support_button">Support Vela</string>
-    <string name="donate_no_browser">No browser installed to open the donate page</string>
     <string name="settings_version">Version</string>
     <string name="settings_version_line">Vela %1$s  (build %2$d)</string> <!-- format -->
     <string name="settings_installer_play">Installed by %1$s. This install is set up for Android Auto; an in-app update would undo that, so update through the same installer.</string>
@@ -785,9 +784,13 @@
     <string name="settings_whatsnew_hint">The release notes for the build you are on.</string>
     <string name="whatsnew_show_after_updates">Show what\'s new after updates</string>
     <string name="welcome_donate_title">Enjoying Vela?</string>
-    <string name="welcome_donate_body">Vela is free and ad-free, built on a shoestring. If it\'s become useful, a small one-off donation helps keep it going. Entirely optional, and this is the only time it\'ll ask. There\'s always a Support entry in Settings too.</string>
+    <string name="welcome_donate_body">Vela is free and ad-free. If you wish to support its development, choose a network below and copy its wallet address. This is entirely optional and this is the only time it\'ll ask. The addresses are always available in Settings.</string>
     <string name="welcome_donate_confirm">Support Vela</string>
     <string name="welcome_donate_dismiss">Maybe later</string>
+    <string name="donate_wallet_intro">Choose a network and copy its address. Send funds only on the matching network.</string>
+    <string name="donate_wallet_copy">Copy</string>
+    <string name="donate_wallet_copied">Wallet address copied</string>
+    <string name="donate_wallet_close">Done</string>
 
     <!-- search: SearchBar.kt -->
     <string name="search_close_cd">Close search</string>

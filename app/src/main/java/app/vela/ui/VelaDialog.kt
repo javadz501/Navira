@@ -65,6 +65,7 @@ fun VelaDialog(
     // prompt nudging "Download Vela voice" over "Use existing voice") without disabling the
     // other option. It stays fully focusable and tappable; only the tint changes.
     dismissLowEmphasis: Boolean = false,
+    singleActionText: String? = null,
     text: @Composable () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties()) {
@@ -104,13 +105,17 @@ fun VelaDialog(
                 // Vela voice" pill beside "Use system voice", or a small screen — the pill wraps to
                 // its own full-width line instead of being squeezed and breaking mid-word. Dismiss
                 // stays auto-focused (first OK activates it); confirm is reachable by arrow.
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    DialogButton(dismissText, onDismiss, autoFocus = true, lowEmphasis = dismissLowEmphasis)
-                    DialogButton(confirmText, onConfirm, autoFocus = false, filled = true)
+                if (singleActionText != null) {
+                    DialogButton(singleActionText, onConfirm, autoFocus = true, filled = true)
+                } else {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        DialogButton(dismissText, onDismiss, autoFocus = true, lowEmphasis = dismissLowEmphasis)
+                        DialogButton(confirmText, onConfirm, autoFocus = false, filled = true)
+                    }
                 }
             }
         }

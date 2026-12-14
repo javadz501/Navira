@@ -2,8 +2,8 @@ package app.vela.core.config
 
 /**
  * Every address the app has of its own project: the repository, its API, the download
- * releases, the raw files on main, the website, the GitHub Pages address that serves the map
- * fonts, the donate page. Compiled defaults live here and
+ * releases, the raw files on main, the website and the GitHub Pages address that serves the map
+ * fonts. Compiled defaults live here and
  * nowhere else; a signed `calibration.json` can replace any of them through its `links` object,
  * so a renamed account, a moved repository or a new site reaches installed apps without a
  * release. A build can point a data file at a local server (`-PobfManifestUrl=` and the like),
@@ -25,7 +25,6 @@ object VelaLinks {
     const val RAW = "raw"
     const val SITE = "site"
     const val PAGES = "pages"
-    const val DONATE = "donate"
     const val PRIVACY = "privacy"
     const val CALIBRATION = "calibration"
     const val CALIBRATION_MIRROR = "calibrationMirror"
@@ -56,7 +55,6 @@ object VelaLinks {
         // the website and must not become a redirect to it; installed apps and F-Droid clients
         // point here.
         PAGES to "https://pimpinpumpkin.github.io/Vela",
-        DONATE to "https://buymeacoffee.com/PimpinPumpkin",
     )
 
     /** Key to (base key, path appended to the base). */
@@ -116,7 +114,6 @@ object VelaLinks {
     fun raw(path: String): String = get(RAW) + path
     fun site(): String = get(SITE)
     fun pages(): String = get(PAGES)
-    fun donate(): String = get(DONATE)
     fun privacy(): String = get(PRIVACY)
     fun calibration(): String = get(CALIBRATION)
     fun calibrationSig(): String = calibration() + ".sig"

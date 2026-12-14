@@ -170,11 +170,8 @@ fun VelaRoot(vm: MapViewModel = hiltViewModel()) {
         if (!showSettings) {
             // Keep onboarding dialogs mutually exclusive; permission prompts run before optional notices.
             if (Onboarding.showDonatePrompt.value) {
-                DonatePrompt(
-                    onDonate = {
-                        Onboarding.openDonate(context)
-                        Onboarding.dismissDonatePrompt(context)
-                    },
+                DonateWalletDialog(
+                    oneTimePrompt = true,
                     onDismiss = { Onboarding.dismissDonatePrompt(context) },
                 )
             } else if (app.vela.ui.WhatsNew.notes.value != null) {

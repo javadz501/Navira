@@ -515,18 +515,3 @@ fun WhatsNewPrompt(version: String, notes: String, onOpenRelease: () -> Unit, on
         },
     )
 }
-
-/** The one-time, low-pressure donation prompt (see [Onboarding] for the etiquette). */
-@Composable
-fun DonatePrompt(onDonate: () -> Unit, onDismiss: () -> Unit) {
-    VelaDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.welcome_donate_title),
-        confirmText = stringResource(R.string.welcome_donate_confirm),
-        onConfirm = onDonate,
-        dismissText = stringResource(R.string.welcome_donate_dismiss),
-        onDismiss = onDismiss,
-        icon = { Icon(Sym.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        text = { Text(stringResource(R.string.welcome_donate_body)) },
-    )
-}

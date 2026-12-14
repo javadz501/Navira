@@ -31,7 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vela.BuildConfig
 import app.vela.R
 import app.vela.ui.DpadRingBox // D-pad-only operation (docs/dpad.md)
-import app.vela.ui.Onboarding
+import app.vela.ui.DonateWalletDialog
 import app.vela.ui.map.MapViewModel
 import app.vela.ui.settings.GroupDivider
 import app.vela.ui.settings.Hint
@@ -49,6 +49,10 @@ internal fun AboutSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("vela_settings", android.content.Context.MODE_PRIVATE) }
+    var showDonateWalletDialog by remember { mutableStateOf(false) }
+    if (showDonateWalletDialog) {
+        DonateWalletDialog(onDismiss = { showDonateWalletDialog = false })
+    }
     SettingsScaffold(stringResource(R.string.settings_about), onBack) { topRow ->
         Spacer(Modifier.height(4.dp))
         PageIntro(stringResource(R.string.settings_about_hint))
@@ -60,9 +64,7 @@ internal fun AboutSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         FilledTonalButton(
             // The top focusable control: Back routes its DOWN here, UP from here goes back to Back.
             modifier = topRow.dpadHighlight(androidx.compose.foundation.shape.CircleShape),
-            onClick = {
-Onboarding.openDonate(context)
-            },
+            onClick = { showDonateWalletDialog = true },
         ) {
             Icon(Sym.Favorite, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
             Text(stringResource(R.string.settings_support_button))
