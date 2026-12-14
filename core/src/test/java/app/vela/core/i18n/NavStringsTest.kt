@@ -56,8 +56,14 @@ class NavStringsTest {
             FaNavStrings.phrase("roundabout", null, null, null, null, 2),
         )
         assertEquals(
-            "در دوراهی، مسیر سمت راست را به‌سوی «مرکز شهر» انتخاب کنید",
+            "سر دو راهی، راه سمت راست را به‌سمت «مرکز شهر» بگیرید",
             FaNavStrings.phrase("fork", "right", null, "مرکز شهر", null, null),
+        )
+        assertEquals("وارد مسیر اصلی شوید", FaNavStrings.phrase("merge", null, null, null, null, null))
+        assertEquals("وارد راه ورودی شوید", FaNavStrings.phrase("on ramp", null, null, null, null, null))
+        assertEquals(
+            "از راه ورودی به‌سمت «مرکز شهر» بروید",
+            FaNavStrings.phrase("on ramp", null, null, "مرکز شهر", null, null),
         )
     }
 
