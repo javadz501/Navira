@@ -7,9 +7,15 @@ package app.vela.core.nav
  * corridor's speed-hump positions whether or not their map markers are enabled.
  */
 object SpeedHumpAlerts {
-    const val LEAD_DISTANCE_M = 200.0
+    const val LEAD_SECONDS = 7.0
+    const val MIN_LEAD_M = 60.0
+    const val MAX_LEAD_M = 150.0
     const val MOVING_FLOOR_MPS = 2.0
     const val GROUP_DISTANCE_M = 40.0
+
+    /** The speed-scaled warning distance, bounded to avoid late or excessively early alerts. */
+    fun leadDistanceM(speedMps: Double): Double =
+        (speedMps.coerceAtLeast(0.0) * LEAD_SECONDS).coerceIn(MIN_LEAD_M, MAX_LEAD_M)
 
     /** Merge nearby mapped nodes into one physical speed-hump warning. */
     fun group(sortedMeters: List<Double>, joinM: Double = GROUP_DISTANCE_M): List<Double> {
@@ -29,7 +35,7 @@ object SpeedHumpAlerts {
     }
 
     /**
-     * Returns the nearest unannounced speed hump inside the fixed lead distance.
+     * Returns the nearest unannounced speed hump inside the adaptive lead distance.
      * [humpMeters] must be sorted by distance along the route.
      */
     fun due(
@@ -39,12 +45,13 @@ object SpeedHumpAlerts {
         announced: Set<Int>,
     ): Int? {
         if (speedMps < MOVING_FLOOR_MPS) return null
+        val lead = leadDistanceM(speedMps)
         var best: Int? = null
         var bestAhead = Double.MAX_VALUE
         for (i in humpMeters.indices) {
             if (i in announced) continue
             val ahead = humpMeters[i] - traveledM
-            if (ahead <= 0.0 || ahead > LEAD_DISTANCE_M) continue
+            if (ahead <= 0.0 || ahead > lead) continue
             if (ahead < bestAhead) {
                 best = i
                 bestAhead = ahead
@@ -64,12 +71,32 @@ object SpeedHumpAlerts {
         announced: Set<String>,
     ): String? {
         if (speedMps < MOVING_FLOOR_MPS) return null
+        val lead = leadDistanceM(speedMps)
         return ahead.asSequence()
             .filter { it.first !in announced }
             .map { it.first to (it.second - sinceM) }
-            .filter { it.second > 0.0 && it.second <= LEAD_DISTANCE_M }
+            .filter { it.second > 0.0 && it.second <= lead }
             .minByOrNull { it.second }
             ?.first
     }
 
+    /** Group keyed scan results without losing the first point's stable key. */
+    fun groupKeyed(
+        sortedAhead: List<Pair<String, Double>>,
+        joinM: Double = GROUP_DISTANCE_M,
+    ): List<Pair<String, Double>> {
+        if (sortedAhead.isEmpty()) return emptyList()
+        val out = ArrayList<Pair<String, Double>>()
+        var first = sortedAhead.first()
+        var lastM = first.second
+        for (item in sortedAhead.drop(1)) {
+            if (item.second - lastM > joinM) {
+                out.add(first)
+                first = item
+            }
+            lastM = item.second
+        }
+        out.add(first)
+        return out
+    }
 }
