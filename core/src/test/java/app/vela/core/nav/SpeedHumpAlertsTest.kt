@@ -46,9 +46,10 @@ class SpeedHumpAlertsTest {
     }
 
     @Test fun `keyed warnings survive rebuilt driving scans`() {
-        val scan = listOf("hump-a" to 180.0, "hump-b" to 450.0)
+        val scan = listOf("hump-a" to 140.0, "hump-b" to 450.0)
         assertEquals("hump-a", SpeedHumpAlerts.dueKeyed(scan, 0.0, 20.0, emptySet()))
         assertNull(SpeedHumpAlerts.dueKeyed(scan, 20.0, 20.0, setOf("hump-a")))
         assertEquals("hump-b", SpeedHumpAlerts.dueKeyed(scan, 320.0, 20.0, setOf("hump-a")))
+        assertNull(SpeedHumpAlerts.dueKeyed(scan, 0.0, Double.NaN, emptySet()))
     }
 }
