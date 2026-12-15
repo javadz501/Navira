@@ -1,4 +1,5 @@
 name: CI
+# Navira fork: Persian and English preview channel.
 # Explicit release-trigger commit; no build behavior changed.
 
 # Three channels (2026-08-07). Pushes to main and canary BUILD + TEST only;
