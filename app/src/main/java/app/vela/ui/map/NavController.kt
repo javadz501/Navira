@@ -184,6 +184,7 @@ internal class NavController(
                     lastTripRoute = null
                     clearNavRouteControls()
                     routeCamMeters = emptyList(); routeCamKey = null; spokenCams = emptySet()
+                    routeHumpMeters = emptyList(); announcedHumps = emptySet()
                     app.vela.car.CarBridge.clear()
                     clearRouteFlock()
                     clearRouteBridges()
@@ -203,7 +204,7 @@ internal class NavController(
                     if (ns.navigating && toStop != null) app.vela.ui.nav.NavLegFigures.Leg(toStop, ns.nav.remainingDistance, ns.nav.remainingDuration) else null
                 // Speak an approach warning for a camera coming up (issue #229). Cheap per tick:
                 // a scan of a short list; the projection was done once when the route landed.
-                if (ns.navigating) { maybeWarnCamera(ns); maybeWarnFlock(ns); maybeWarnSpeeding(); maybeWarnBridge(ns) }
+                if (ns.navigating) { maybeWarnCamera(ns); maybeWarnSpeedHump(ns); maybeWarnFlock(ns); maybeWarnSpeeding(); maybeWarnBridge(ns) }
                 _state.update {
                     it.copy(
                         navigating = ns.navigating,
@@ -1236,6 +1237,10 @@ internal class NavController(
     private var spokenCams: Set<Int> = emptySet()
     private var routeCamJob: kotlinx.coroutines.Job? = null
 
+    // Speed humps are taken from the same route-controls corridor, never gated by map visibility.
+    private var routeHumpMeters: List<Double> = emptyList()
+    private var announcedHumps: Set<Int> = emptySet()
+
     /** One corridor fetch of speed cameras per driven route, projected onto it for the spoken
      *  approach warning (issue #229). No-op unless the layer AND the spoken warning are on. */
     // Flipping "Warn me out loud" on MID-DRIVE fetches the current route's cameras right away;
@@ -1369,13 +1374,14 @@ internal class NavController(
         maybeWarnSpeeding()
         val wantCams = app.vela.ui.SpeedCams.on.value && app.vela.ui.SpeedCamWarn.on.value
         val wantFlock = app.vela.ui.FlockNavAlert.any
-        if (!wantCams && !wantFlock) return
+        val wantHumps = app.vela.ui.SpeedHumpWarn.on.value
+        if (!wantCams && !wantFlock && !wantHumps) return
         val speed = (_state.value.mySpeed ?: 0f).toDouble()
         if (bearingDeg == null || speed < app.vela.core.nav.CameraAlerts.MOVING_FLOOR_MPS) return
         val now = android.os.SystemClock.elapsedRealtime()
         val from = driveScanFrom
         if (driveScanJob?.isActive != true && (from == null || now - driveScanAtMs >= DRIVE_SCAN_MS || from.distanceTo(here) >= DRIVE_SCAN_M)) {
-            scanAhead(here, bearingDeg, wantCams, wantFlock)
+            scanAhead(here, bearingDeg, wantCams, wantFlock, wantHumps)
         }
         if (from == null) return
         val since = from.distanceTo(here)
@@ -1396,6 +1402,11 @@ internal class NavController(
             if (app.vela.ui.FlockNavAlert.voice.value) alert(msg)
             app.vela.car.CarBridge.toast(msg)
         }
+        if (wantHumps) app.vela.core.nav.SpeedHumpAlerts.dueKeyed(driveHumps, since, speed, driveAnnouncedHumps)?.let { key ->
+            driveAnnouncedHumps = driveAnnouncedHumps + key
+            android.util.Log.i("VelaSpeedHump", "driving mode: speed bump ahead")
+            if (app.vela.ui.NavigationAlerts.on.value) voice.navigationAlertChime()
+        }
     }
 
     // Driving mode's look ahead (issue #727): the cameras along a straight line ahead of the car,
@@ -1407,23 +1418,41 @@ internal class NavController(
     private var driveScanFrom: app.vela.core.model.LatLng? = null
     private var driveScanJob: kotlinx.coroutines.Job? = null
     private var driveCams: List<Pair<String, Double>> = emptyList()
+    private var driveHumps: List<Pair<String, Double>> = emptyList()
     private var driveFlock: List<Pair<String, Double>> = emptyList()
     private var driveFlockCount: Map<String, Int> = emptyMap()
     private var driveAnnouncedCams: Set<String> = emptySet()
+    private var driveAnnouncedHumps: Set<String> = emptySet()
     private var driveAnnouncedFlock: Set<String> = emptySet()
 
-    private fun scanAhead(here: app.vela.core.model.LatLng, bearingDeg: Double, wantCams: Boolean, wantFlock: Boolean) {
+    private fun scanAhead(
+        here: app.vela.core.model.LatLng,
+        bearingDeg: Double,
+        wantCams: Boolean,
+        wantFlock: Boolean,
+        wantHumps: Boolean,
+    ) {
         driveScanJob = scope.launch {
             val line = listOf(here, aheadOf(here, bearingDeg, DRIVE_AHEAD_M))
             val cum = app.vela.core.nav.RouteProjection.cumulative(line)
             fun key(p: app.vela.core.model.LatLng) = String.format(java.util.Locale.US, "%.5f,%.5f", p.lat, p.lng)
-            val cams = if (!wantCams) emptyList() else when (host.roadFeaturesCoverRoute(line)) {
+            val roadCover = if (wantCams || wantHumps) host.roadFeaturesCoverRoute(line) else MapViewModel.RoadCover.NONE
+            val cams = if (!wantCams) emptyList() else when (roadCover) {
                 MapViewModel.RoadCover.LOADED -> withContext(Dispatchers.Default) {
                     app.vela.data.RoadFeatures.camerasAlong(line, DRIVE_CORRIDOR_M)
                         .mapNotNull { c -> app.vela.core.nav.RouteProjection.alongMeters(line, cum, c.loc, DRIVE_CORRIDOR_M)?.let { key(c.loc) to it } }
                         .sortedBy { it.second }
                 }
                 else -> emptyList()
+            }
+            val humps = if (!wantHumps || roadCover != MapViewModel.RoadCover.LOADED) emptyList() else withContext(Dispatchers.Default) {
+                val raw = app.vela.data.RoadFeatures.controlsAlong(line, DRIVE_CORRIDOR_M)
+                    .asSequence()
+                    .filter { it.kind == app.vela.core.data.TrafficControl.Kind.SPEED_HUMP }
+                    .mapNotNull { c -> app.vela.core.nav.RouteProjection.alongMeters(line, cum, c.loc, 12.0)?.let { key(c.loc) to it } }
+                    .sortedBy { it.second }
+                    .toList()
+                app.vela.core.nav.SpeedHumpAlerts.groupKeyed(raw)
             }
             val flock = if (!wantFlock || !app.vela.data.FlockCameras.isLoaded) emptyList() else withContext(Dispatchers.Default) {
                 app.vela.data.FlockCameras.along(line, DRIVE_CORRIDOR_M)
@@ -1438,9 +1467,11 @@ internal class NavController(
                 if (last != null && m - last.second <= 40.0 && (counts[last.first] ?: 1) > 0) counts[last.first] = (counts[last.first] ?: 1) + 1
                 else { groups.add(k to m); counts[k] = 1 }
             }
-            driveCams = cams; driveFlock = groups; driveFlockCount = counts
+            driveCams = cams; driveHumps = humps; driveFlock = groups; driveFlockCount = counts
             driveScanFrom = here; driveScanAtMs = android.os.SystemClock.elapsedRealtime()
-            if (cams.isNotEmpty() || groups.isNotEmpty()) android.util.Log.i("VelaSpeedCam", "driving mode: ${cams.size} camera(s), ${groups.size} plate group(s) within ${DRIVE_AHEAD_M.toInt()} m ahead")
+            if (cams.isNotEmpty() || humps.isNotEmpty() || groups.isNotEmpty()) {
+                android.util.Log.i("VelaSpeedCam", "driving mode: ${cams.size} camera(s), ${humps.size} speed-hump group(s), ${groups.size} plate group(s) within ${DRIVE_AHEAD_M.toInt()} m ahead")
+            }
         }
     }
 
@@ -1457,8 +1488,8 @@ internal class NavController(
         speeding.reset()
         driveScanJob?.cancel(); driveScanJob = null
         driveScanFrom = null; driveScanAtMs = 0L
-        driveCams = emptyList(); driveFlock = emptyList(); driveFlockCount = emptyMap()
-        driveAnnouncedCams = emptySet(); driveAnnouncedFlock = emptySet()
+        driveCams = emptyList(); driveHumps = emptyList(); driveFlock = emptyList(); driveFlockCount = emptyMap()
+        driveAnnouncedCams = emptySet(); driveAnnouncedHumps = emptySet(); driveAnnouncedFlock = emptySet()
     }
 
     /** Say so when you have been over the posted limit for a few seconds (issue #404, opt-in).
@@ -1473,6 +1504,17 @@ internal class NavController(
         alert(appContext.getString(R.string.nav_speeding_alert))
         app.vela.car.CarBridge.toast(appContext.getString(R.string.nav_speeding_alert))
         tripStore.note("K", "speeding alert: ${speedKmh?.toInt()} km/h, limit ${limit?.toInt()}")
+    }
+
+    /** Play the independent speed-hump chime at a fixed 200 m lead, regardless of map visibility. */
+    private fun maybeWarnSpeedHump(ns: app.vela.core.nav.NavSession.State) {
+        if (!app.vela.ui.SpeedHumpWarn.on.value || routeHumpMeters.isEmpty()) return
+        val i = app.vela.core.nav.SpeedHumpAlerts.due(
+            routeHumpMeters, ns.nav.traveledM, (_state.value.mySpeed ?: 0f).toDouble(), announcedHumps,
+        ) ?: return
+        announcedHumps = announcedHumps + i
+        android.util.Log.i("VelaSpeedHump", "route warning ${i + 1} of ${routeHumpMeters.size}")
+        if (app.vela.ui.NavigationAlerts.on.value) voice.navigationAlertChime()
     }
 
     /** Announce the camera coming up, once each. Timing lives in :core [CameraAlerts]. */
@@ -1589,6 +1631,8 @@ internal class NavController(
         )
         if (key == navControlsKey) return
         navControlsJob?.cancel()
+        routeHumpMeters = emptyList()
+        announcedHumps = emptySet()
         navControlsJob = scope.launch {
             val t0 = android.os.SystemClock.elapsedRealtime()
             val res = when (host.roadFeaturesCoverRoute(poly)) {
@@ -1610,18 +1654,29 @@ internal class NavController(
                     return@launch
                 }
             }
-            val merged = withContext(Dispatchers.Default) {
+            val (merged, humpMeters) = withContext(Dispatchers.Default) {
+                // Filter raw controls before clustering: warning positions must remain tied to
+                // individual mapped humps, not to a cluster centroid.
+                val onRoute = controlsOnRoute(poly, res)
+                val cum = app.vela.core.nav.RouteProjection.cumulative(poly)
+                val humps = onRoute.asSequence()
+                    .filter { it.kind == app.vela.core.data.TrafficControl.Kind.SPEED_HUMP }
+                    .mapNotNull { app.vela.core.nav.RouteProjection.alongMeters(poly, cum, it.loc, 12.0) }
+                    .sorted()
+                    .toList()
+                val groupedHumps = app.vela.core.nav.SpeedHumpAlerts.group(humps)
+
                 // A STOP SIGN counts when its node is ON the route and its road runs the way you
                 // are going (RouteProjection.stopIsOnRoute, on the raw nodes, before clustering).
                 // OSM maps one sign per approach, so the 120 m corridor also holds the sign for the
                 // street that ENTERS your road (right place, wrong direction) and every sign on
                 // the parallel street a block over (right direction, wrong place); the direction
                 // test alone kept the second kind (user drive 2026-10-01).
-                val onRoute = controlsOnRoute(poly, res)
-                onRoute.groupBy { it.kind }.flatMap { (kind, group) ->
+                val mapControls = onRoute.groupBy { it.kind }.flatMap { (kind, group) ->
                     app.vela.core.data.MapDeclutter.cluster(group, MapViewModel.CONTROLS_CLUSTER_M) { it.loc }
                         .map { c -> app.vela.core.data.TrafficControl(c.centroid, kind) }
                 }
+                mapControls to groupedHumps
             }
             val kept = if (merged.size <= MapViewModel.CONTROLS_ROUTE_CAP) merged else {
                 val lngScale = kotlin.math.cos(Math.toRadians(f.lat))
@@ -1632,6 +1687,9 @@ internal class NavController(
             }
             android.util.Log.i("VelaControls", "route corridor fetched=${res.size} merged=${merged.size} kept=${kept.size}")
             navControlsKey = key
+            routeHumpMeters = humpMeters
+            announcedHumps = emptySet()
+            android.util.Log.i("VelaSpeedHump", "route has ${humpMeters.size} speed-hump warning point(s)")
             app.vela.diag.TripNote.add("signs: route set, ${kept.size} on the route of ${res.size} near it")
             host.controlsBox = null // the box cache is superseded; the post-nav viewport refresh repaints fresh
             host.cancelViewportControls() // and kill a box fetch still inside its settle, or it lands on top of this
