@@ -63,7 +63,7 @@ import app.vela.R
 import app.vela.ui.rememberDpadFirstDevice
 import app.vela.ui.dpadHighlight
 
-/** First run: what Vela is, then the one choice that decides what leaves the phone. Nothing
+/** First run: what Navira is, then the one choice that decides what leaves the phone. Nothing
  *  behind this screen is composed until both are done, so no request is made before the answer. */
 @Composable
 fun WelcomeScreen(vm: app.vela.ui.map.MapViewModel, onGetStarted: () -> Unit) {
@@ -123,7 +123,7 @@ private fun GoogleUsesPage(vm: app.vela.ui.map.MapViewModel, onBack: () -> Unit,
     }
 }
 
-/** What Vela is and why, then a single Get-started button. */
+/** What Navira is and why, then a single Get-started button. */
 @Composable
 private fun WelcomeIntro(onNext: () -> Unit) {
     // Scrollable so the Get-started button is always reachable — on a small D-pad screen
@@ -156,7 +156,7 @@ private fun WelcomeIntro(onNext: () -> Unit) {
             Spacer(Modifier.height(24.dp))
             VelaMark(84.dp)
             Spacer(Modifier.height(16.dp))
-            Text("Vela Maps", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text("Navira Maps", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(R.string.welcome_tagline),
@@ -189,7 +189,7 @@ private fun WelcomeIntro(onNext: () -> Unit) {
 /**
  * Use Google or not, asked once before the map exists. Each option is two short lines: what you
  * get, then what Google sees. Google is preselected. The same switch is Settings > Privacy >
- * "Use Vela without Google", and the full list of what is sent is in PRIVACY.md.
+ * "Use Navira without Google", and the full list of what is sent is in PRIVACY.md.
  */
 @Composable
 private fun GoogleChoice(
