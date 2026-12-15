@@ -15,7 +15,8 @@ object SpeedHumpAlerts {
 
     /** The speed-scaled warning distance, bounded to avoid late or excessively early alerts. */
     fun leadDistanceM(speedMps: Double): Double =
-        (speedMps.coerceAtLeast(0.0) * LEAD_SECONDS).coerceIn(MIN_LEAD_M, MAX_LEAD_M)
+        if (!speedMps.isFinite()) MIN_LEAD_M
+        else (speedMps.coerceAtLeast(0.0) * LEAD_SECONDS).coerceIn(MIN_LEAD_M, MAX_LEAD_M)
 
     /** Merge nearby mapped nodes into one physical speed-hump warning. */
     fun group(sortedMeters: List<Double>, joinM: Double = GROUP_DISTANCE_M): List<Double> {
@@ -44,7 +45,7 @@ object SpeedHumpAlerts {
         speedMps: Double,
         announced: Set<Int>,
     ): Int? {
-        if (speedMps < MOVING_FLOOR_MPS) return null
+        if (!speedMps.isFinite() || speedMps < MOVING_FLOOR_MPS) return null
         val lead = leadDistanceM(speedMps)
         var best: Int? = null
         var bestAhead = Double.MAX_VALUE
