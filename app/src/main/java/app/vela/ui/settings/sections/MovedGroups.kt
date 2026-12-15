@@ -74,6 +74,14 @@ internal fun CameraSettingsGroup() {
                 hint = stringResource(R.string.settings_speed_cam_warn_hint),
             )
         }
+        // Speed-hump alerts use route data, not the map layer, so this remains available independently.
+        GroupDivider()
+        ToggleRow(
+            label = stringResource(R.string.settings_speed_hump_warn),
+            checked = app.vela.ui.SpeedHumpWarn.on.value,
+            onCheckedChange = { app.vela.ui.SpeedHumpWarn.set(context, it) },
+            hint = stringResource(R.string.settings_speed_hump_warn_hint),
+        )
         GroupDivider()
         ToggleRow(
             label = stringResource(R.string.settings_flock_route_alert),
