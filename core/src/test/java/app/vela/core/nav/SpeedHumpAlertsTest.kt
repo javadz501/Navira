@@ -27,8 +27,9 @@ class SpeedHumpAlertsTest {
     }
 
     @Test fun `chooses the nearest unannounced hump`() {
-        assertEquals(1, SpeedHumpAlerts.due(humps, 950.0, 15.0, emptySet()))
-        assertEquals(2, SpeedHumpAlerts.due(humps, 950.0, 15.0, setOf(1)))
+        val points = listOf(100.0, 300.0, 350.0)
+        assertEquals(1, SpeedHumpAlerts.due(points, 220.0, 15.0, emptySet()))
+        assertEquals(2, SpeedHumpAlerts.due(points, 220.0, 15.0, setOf(1)))
     }
 
     @Test fun `groups duplicate nearby mapped nodes`() {
