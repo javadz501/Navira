@@ -127,6 +127,8 @@
     <string name="settings_speed_cams">Speed cameras</string>
     <string name="settings_speed_cam_warn">Sound alert for speed cameras</string>
     <string name="settings_speed_cam_warn_hint">Plays a short two-note tone and shows a card about twelve seconds before an approaching speed camera. Camera-warning features are restricted in some countries; turn this off where required.</string>
+    <string name="settings_speed_hump_warn">Speed bump audio alert</string>
+    <string name="settings_speed_hump_warn_hint">Plays a short navigation chime about 200 metres before a mapped speed bump, independently of whether speed bumps are shown on the map.</string>
     <string name="nav_speed_camera_ahead">Speed camera ahead</string>
     <string name="settings_flock_nav_card">Plate camera heads-up</string>
     <string name="settings_flock_nav_card_hint">While navigating, shows a card as you get close to a license plate camera on your route. Cameras aimed across your road are skipped.</string>
