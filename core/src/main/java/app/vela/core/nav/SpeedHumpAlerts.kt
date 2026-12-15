@@ -72,20 +72,4 @@ object SpeedHumpAlerts {
             ?.first
     }
 
-    /** Group keyed scan results without losing the first point's stable key. */
-    fun groupKeyed(
-        sortedAhead: List<Pair<String, Double>>,
-        joinM: Double = GROUP_DISTANCE_M,
-    ): List<Pair<String, Double>> {
-        if (sortedAhead.isEmpty()) return emptyList()
-        val out = ArrayList<Pair<String, Double>>()
-        var first = sortedAhead.first()
-        var lastM = first.second
-        for (item in sortedAhead.drop(1)) {
-            if (item.second - lastM > joinM) first = item.also { out.add(first) }
-            lastM = item.second
-        }
-        out.add(first)
-        return out
-    }
 }
