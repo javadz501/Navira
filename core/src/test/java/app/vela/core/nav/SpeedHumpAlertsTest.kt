@@ -8,7 +8,7 @@ class SpeedHumpAlertsTest {
     private val humps = listOf(200.0, 900.0, 1_100.0)
 
     @Test fun `warns at the fixed 200 meter threshold`() {
-        assertNull(SpeedHumpAlerts.due(humps, 0.0, 15.0, emptySet()))
+        assertNull(SpeedHumpAlerts.due(listOf(201.0), 0.0, 15.0, emptySet()))
         assertEquals(0, SpeedHumpAlerts.due(humps, 0.0, 15.0, emptySet()))
     }
 
