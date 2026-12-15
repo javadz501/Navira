@@ -1455,11 +1455,12 @@ internal class NavController(
                     .asSequence()
                     .filter { it.kind == app.vela.core.data.TrafficControl.Kind.SPEED_HUMP }
                     .mapNotNull { c ->
-                        val maxOffRoute = if (c.roadBearingDeg == null) 12.0 else 35.0
+                        val roadBearingDeg = c.roadBearingDeg
+                        val maxOffRoute = if (roadBearingDeg == null) 12.0 else 35.0
                         val meters = app.vela.core.nav.RouteProjection.alongMeters(line, cum, c.loc, maxOffRoute)
                             ?: return@mapNotNull null
-                        if (c.roadBearingDeg != null &&
-                            !app.vela.core.nav.RouteProjection.alignedWithRoad(bearingDeg, c.roadBearingDeg, 40.0)
+                        if (roadBearingDeg != null &&
+                            !app.vela.core.nav.RouteProjection.alignedWithRoad(bearingDeg, roadBearingDeg, 40.0)
                         ) return@mapNotNull null
                         key(c.loc) to meters
                     }
