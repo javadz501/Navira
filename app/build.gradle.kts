@@ -30,7 +30,7 @@ android {
 
     defaultConfig {
         // Preserve the upstream application ID for package and signing continuity.
-        applicationId = (project.findProperty("appId") as String?)?.takeIf { it.isNotBlank() } ?: "app.vela.fork"
+        applicationId = (project.findProperty("appId") as String?)?.takeIf { it.isNotBlank() } ?: "kenzo.app.navira"
         minSdk = 26
         targetSdk = 35
         // Overridable from CI: -PappVersionCode / -PappVersionName (ci.yml derives them from the
@@ -159,10 +159,10 @@ android {
 
     // Release builds must use the dedicated CI keystore and all four signing values.
     // Debug signing remains available only to the debug build type.
-    val releaseKeystorePath = System.getenv("VELA_KEYSTORE_PATH")
-    val releaseStorePassword = System.getenv("VELA_KEYSTORE_PASSWORD")
-    val releaseKeyAlias = System.getenv("VELA_KEY_ALIAS")
-    val releaseKeyPassword = System.getenv("VELA_KEY_PASSWORD")
+    val releaseKeystorePath = System.getenv("NAVIRA_KEYSTORE_PATH")
+    val releaseStorePassword = System.getenv("NAVIRA_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("NAVIRA_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("NAVIRA_KEY_PASSWORD")
     val releaseTaskRequested = gradle.startParameter.taskNames.any {
         it.substringAfterLast(':').contains("Release", ignoreCase = true)
     }
