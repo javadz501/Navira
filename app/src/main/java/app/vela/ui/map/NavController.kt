@@ -1519,7 +1519,7 @@ internal class NavController(
         tripStore.note("K", "speeding alert: ${speedKmh?.toInt()} km/h, limit ${limit?.toInt()}")
     }
 
-    /** Play the independent speed-hump chime at a fixed 200 m lead, regardless of map visibility. */
+    /** Play the independent speed-hump chime at an adaptive seven-second lead, regardless of map visibility. */
     private fun maybeWarnSpeedHump(ns: app.vela.core.nav.NavSession.State) {
         if (!app.vela.ui.SpeedHumpWarn.on.value || routeHumpMeters.isEmpty()) return
         val i = app.vela.core.nav.SpeedHumpAlerts.due(
