@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="21" android:viewportHeight="24">
-    <!-- Navira N monogram extracted from the supplied wordmark. -->
-    <path android:fillColor="#FFFFFF" android:pathData="M1.59,1.50 L1.59,22.32 L5.15,22.32 L5.24,7.80 L15.93,22.32 L19.40,22.32 L19.40,1.59 L16.20,1.50 L15.93,1.59 L15.83,1.87 L15.83,16.02 L15.65,16.11 L5.15,1.59 Z" />
+    <!-- Navira N monogram centered inside Android's adaptive-icon safe zone. -->
+    <group android:scaleX="0.58" android:scaleY="0.58" android:translateX="4.41" android:translateY="5.04">
+        <path android:fillColor="#FFFFFF" android:pathData="M1.59,1.50 L1.59,22.32 L5.15,22.32 L5.24,7.80 L15.93,22.32 L19.40,22.32 L19.40,1.59 L16.20,1.50 L15.93,1.59 L15.83,1.87 L15.83,16.02 L15.65,16.11 L5.15,1.59 Z" />
+    </group>
 </vector>
