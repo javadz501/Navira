@@ -92,7 +92,7 @@ object WhatsNew {
         try {
             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(releaseUrl())))
         } catch (e: android.content.ActivityNotFoundException) {
-            android.widget.Toast.makeText(context, context.getString(app.vela.R.string.donate_no_browser), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, context.getString(app.vela.R.string.no_browser_installed), android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
