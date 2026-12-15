@@ -35,7 +35,7 @@ class SpeedHumpAlertsTest {
     }
 
     @Test fun `chooses the nearest unannounced hump`() {
-        val points = listOf(100.0, 300.0, 350.0)
+        val points = listOf(100.0, 300.0, 320.0)
         assertEquals(1, SpeedHumpAlerts.due(points, 220.0, 15.0, emptySet()))
         assertEquals(2, SpeedHumpAlerts.due(points, 220.0, 15.0, setOf(1)))
     }
