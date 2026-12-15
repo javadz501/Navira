@@ -71,7 +71,7 @@ object SpeedHumpAlerts {
         speedMps: Double,
         announced: Set<String>,
     ): String? {
-        if (speedMps < MOVING_FLOOR_MPS) return null
+        if (!speedMps.isFinite() || speedMps < MOVING_FLOOR_MPS) return null
         val lead = leadDistanceM(speedMps)
         return ahead.asSequence()
             .filter { it.first !in announced }
