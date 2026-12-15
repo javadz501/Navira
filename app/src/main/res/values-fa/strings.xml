@@ -424,8 +424,8 @@
     <string name="settings_transit_stops_bus">ایستگاه‌های اتوبوس</string>
     <string name="settings_transit_stops_metro">ایستگاه‌های مترو و تراموا</string>
     <string name="settings_transit_stops_train">ایستگاه‌های قطار</string>
-    <string name="settings_turn_arrows">پیکان گردش روی مسیر</string>
-    <string name="settings_turn_arrows_hint">هنگام رانندگی، پیکان‌های کوتاه گردش‌های پیش رو را روی مسیر نشان می‌دهد.</string>
+    <string name="settings_turn_arrows">فلش گردش روی مسیر</string>
+    <string name="settings_turn_arrows_hint">هنگام رانندگی، فلش‌های کوتاه، گردش‌های پیشِ رو را روی مسیر نشان می‌دهند.</string>
     <string name="settings_turn_declutter">ساده‌سازی نقشه هنگام گردش</string>
     <string name="settings_turn_declutter_hint">هنگام چرخش نقشه در گردش، فقط نام خیابان‌ها باقی می‌مانند. مکان‌ها، تابلوها و دوربین‌ها پس از ثابت شدن نقشه برمی‌گردند.</string>
     <string name="settings_units">واحدها</string>
