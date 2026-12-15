@@ -1403,7 +1403,12 @@ internal class NavController(
             app.vela.car.CarBridge.toast(msg)
         }
         if (wantHumps) app.vela.core.nav.SpeedHumpAlerts.dueKeyed(driveHumps, since, speed, driveAnnouncedHumps)?.let { key ->
-            driveAnnouncedHumps = driveAnnouncedHumps + key
+            val atM = driveHumps.firstOrNull { it.first == key }?.second
+            val sameHump = if (atM == null) setOf(key) else driveHumps
+                .filter { kotlin.math.abs(it.second - atM) <= app.vela.core.nav.SpeedHumpAlerts.GROUP_DISTANCE_M }
+                .map { it.first }
+                .toSet()
+            driveAnnouncedHumps = driveAnnouncedHumps + sameHump
             android.util.Log.i("VelaSpeedHump", "driving mode: speed bump ahead")
             if (app.vela.ui.NavigationAlerts.on.value) voice.navigationAlertChime()
         }
@@ -1452,7 +1457,7 @@ internal class NavController(
                     .mapNotNull { c -> app.vela.core.nav.RouteProjection.alongMeters(line, cum, c.loc, 12.0)?.let { key(c.loc) to it } }
                     .sortedBy { it.second }
                     .toList()
-                app.vela.core.nav.SpeedHumpAlerts.groupKeyed(raw)
+                raw
             }
             val flock = if (!wantFlock || !app.vela.data.FlockCameras.isLoaded) emptyList() else withContext(Dispatchers.Default) {
                 app.vela.data.FlockCameras.along(line, DRIVE_CORRIDOR_M)
