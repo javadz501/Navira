@@ -1454,7 +1454,15 @@ internal class NavController(
                 val raw = app.vela.data.RoadFeatures.controlsAlong(line, DRIVE_CORRIDOR_M)
                     .asSequence()
                     .filter { it.kind == app.vela.core.data.TrafficControl.Kind.SPEED_HUMP }
-                    .mapNotNull { c -> app.vela.core.nav.RouteProjection.alongMeters(line, cum, c.loc, 12.0)?.let { key(c.loc) to it } }
+                    .mapNotNull { c ->
+                        val maxOffRoute = if (c.roadBearingDeg == null) 12.0 else 35.0
+                        val meters = app.vela.core.nav.RouteProjection.alongMeters(line, cum, c.loc, maxOffRoute)
+                            ?: return@mapNotNull null
+                        if (c.roadBearingDeg != null &&
+                            !app.vela.core.nav.RouteProjection.alignedWithRoad(bearingDeg, c.roadBearingDeg, 40.0)
+                        ) return@mapNotNull null
+                        key(c.loc) to meters
+                    }
                     .sortedBy { it.second }
                     .toList()
                 raw
@@ -1666,7 +1674,16 @@ internal class NavController(
                 val cum = app.vela.core.nav.RouteProjection.cumulative(poly)
                 val humps = onRoute.asSequence()
                     .filter { it.kind == app.vela.core.data.TrafficControl.Kind.SPEED_HUMP }
-                    .mapNotNull { app.vela.core.nav.RouteProjection.alongMeters(poly, cum, it.loc, 12.0) }
+                    .mapNotNull { control ->
+                        val meters = app.vela.core.nav.RouteProjection.alongMeters(poly, cum, control.loc, 12.0)
+                            ?: return@mapNotNull null
+                        val roadBearing = control.roadBearingDeg
+                        if (roadBearing != null && !app.vela.core.nav.RouteProjection.alignedWithRoad(
+                                app.vela.core.nav.RouteProjection.bearingAt(poly, cum, meters), roadBearing, 40.0,
+                            )
+                        ) return@mapNotNull null
+                        meters
+                    }
                     .sorted()
                     .toList()
                 val groupedHumps = app.vela.core.nav.SpeedHumpAlerts.group(humps)
