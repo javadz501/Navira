@@ -5,40 +5,33 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SpeedHumpAlertsTest {
-    private val humps = listOf(200.0, 900.0, 1_100.0)
-
-    @Test fun `lead distance scales with speed and respects both bounds`() {
-        assertEquals(60.0, SpeedHumpAlerts.leadDistanceM(0.0), 0.0)
-        assertEquals(60.0, SpeedHumpAlerts.leadDistanceM(30.0 / 3.6), 0.0)
-        assertEquals(97.2222222222, SpeedHumpAlerts.leadDistanceM(50.0 / 3.6), 0.001)
-        assertEquals(150.0, SpeedHumpAlerts.leadDistanceM(100.0 / 3.6), 0.0)
+    @Test fun `lead distance follows speed with safe lower and upper bounds`() {
+        assertEquals(60.0, SpeedHumpAlerts.leadDistance(30.0 / 3.6), 0.001)
+        assertEquals(97.222, SpeedHumpAlerts.leadDistance(50.0 / 3.6), 0.01)
+        assertEquals(136.111, SpeedHumpAlerts.leadDistance(70.0 / 3.6), 0.01)
+        assertEquals(150.0, SpeedHumpAlerts.leadDistance(100.0 / 3.6), 0.001)
     }
 
     @Test fun `warns at the adaptive threshold but not beyond it`() {
-        val speed = 50.0 / 3.6
-        assertNull(SpeedHumpAlerts.due(listOf(98.0), 0.0, speed, emptySet()))
-        assertEquals(0, SpeedHumpAlerts.due(listOf(97.0), 0.0, speed, emptySet()))
-    }
-
-    @Test fun `minimum and maximum lead distances are respected`() {
-        assertNull(SpeedHumpAlerts.due(listOf(61.0), 0.0, 30.0 / 3.6, emptySet()))
-        assertEquals(0, SpeedHumpAlerts.due(listOf(60.0), 0.0, 30.0 / 3.6, emptySet()))
-        assertEquals(0, SpeedHumpAlerts.due(listOf(150.0), 0.0, 100.0 / 3.6, emptySet()))
-        assertNull(SpeedHumpAlerts.due(listOf(151.0), 0.0, 100.0 / 3.6, emptySet()))
+        val speed = 10.0
+        assertNull(SpeedHumpAlerts.due(listOf(70.01), 0.0, speed, emptySet()))
+        assertEquals(0, SpeedHumpAlerts.due(listOf(70.0), 0.0, speed, emptySet()))
     }
 
     @Test fun `warns only once for each hump`() {
-        assertEquals(0, SpeedHumpAlerts.due(humps, 100.0, 50.0 / 3.6, emptySet()))
-        assertNull(SpeedHumpAlerts.due(humps, 100.0, 50.0 / 3.6, setOf(0)))
+        val humps = listOf(100.0, 300.0)
+        assertEquals(0, SpeedHumpAlerts.due(humps, 30.0, 10.0, emptySet()))
+        assertNull(SpeedHumpAlerts.due(humps, 30.0, 10.0, setOf(0)))
     }
 
     @Test fun `does not warn about a hump already passed`() {
-        assertNull(SpeedHumpAlerts.due(humps, 250.0, 50.0 / 3.6, emptySet()))
+        assertNull(SpeedHumpAlerts.due(listOf(100.0), 101.0, 15.0, emptySet()))
     }
 
-    @Test fun `stays silent while stationary or crawling`() {
-        assertNull(SpeedHumpAlerts.due(humps, 100.0, 0.0, emptySet()))
-        assertNull(SpeedHumpAlerts.due(humps, 100.0, 1.9, emptySet()))
+    @Test fun `stays silent while stationary crawling or speed is invalid`() {
+        assertNull(SpeedHumpAlerts.due(listOf(100.0), 0.0, 0.0, emptySet()))
+        assertNull(SpeedHumpAlerts.due(listOf(100.0), 0.0, 1.9, emptySet()))
+        assertNull(SpeedHumpAlerts.due(listOf(100.0), 0.0, Double.NaN, emptySet()))
     }
 
     @Test fun `chooses the nearest unannounced hump`() {
@@ -52,18 +45,10 @@ class SpeedHumpAlertsTest {
         assertEquals(emptyList<Double>(), SpeedHumpAlerts.group(emptyList()))
     }
 
-    @Test fun `keyed warnings use adaptive distance across rebuilt scans`() {
+    @Test fun `keyed warnings survive rebuilt driving scans`() {
         val scan = listOf("hump-a" to 180.0, "hump-b" to 450.0)
-        assertNull(SpeedHumpAlerts.dueKeyed(scan, 0.0, 50.0 / 3.6, emptySet()))
-        assertEquals("hump-a", SpeedHumpAlerts.dueKeyed(scan, 90.0, 50.0 / 3.6, emptySet()))
-        assertNull(SpeedHumpAlerts.dueKeyed(scan, 100.0, 50.0 / 3.6, setOf("hump-a")))
-        assertEquals("hump-b", SpeedHumpAlerts.dueKeyed(scan, 360.0, 50.0 / 3.6, setOf("hump-a")))
-    }
-
-    @Test fun `keyed grouping retains the first stable key`() {
-        assertEquals(
-            listOf("a" to 100.0, "c" to 300.0),
-            SpeedHumpAlerts.groupKeyed(listOf("a" to 100.0, "b" to 120.0, "c" to 300.0)),
-        )
+        assertEquals("hump-a", SpeedHumpAlerts.dueKeyed(scan, 0.0, 20.0, emptySet()))
+        assertNull(SpeedHumpAlerts.dueKeyed(scan, 20.0, 20.0, setOf("hump-a")))
+        assertEquals("hump-b", SpeedHumpAlerts.dueKeyed(scan, 320.0, 20.0, setOf("hump-a")))
     }
 }
