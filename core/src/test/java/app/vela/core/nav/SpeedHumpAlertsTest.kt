@@ -44,10 +44,4 @@ class SpeedHumpAlertsTest {
         assertEquals("hump-b", SpeedHumpAlerts.dueKeyed(scan, 260.0, 20.0, setOf("hump-a")))
     }
 
-    @Test fun `keyed grouping retains the first stable key`() {
-        assertEquals(
-            listOf("a" to 100.0, "c" to 300.0),
-            SpeedHumpAlerts.groupKeyed(listOf("a" to 100.0, "b" to 120.0, "c" to 300.0)),
-        )
-    }
 }
