@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [ main, canary, persian, Vela ]
+    branches: [ main, canary, persian, Navira ]
     # Docs-only pushes don't build or cut a nightly - nothing in the APK changed, and
     # every push was minting a release (a dozen doc commits on 2026-07-09 became a dozen
     # identical nightlies). A push that MIXES docs and code still builds: paths-ignore
@@ -47,7 +47,7 @@ on:
       - 'site/**'
 
 # `contents: write` is needed to publish channel releases. Publish steps are
-# restricted to main/canary/persian/Vela; pull requests never publish.
+# restricted to main/canary/persian/Navira; pull requests never publish.
 permissions:
   actions: read
   contents: write
@@ -109,8 +109,8 @@ jobs:
               exit 1
             fi
           done
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vela-release.jks"
-          test -s "$RUNNER_TEMP/vela-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/navira-release.jks"
+          test -s "$RUNNER_TEMP/navira-release.jks"
 
       - name: Fetch obf routing runtime jars
         # OsmAnd's Java router + obf reader (:core's offline routing engine, GPLv3 like Vela).
@@ -201,16 +201,16 @@ jobs:
 
       - name: Build release APK
         env:
-          VELA_KEYSTORE_PATH: ${{ runner.temp }}/vela-release.jks
-          VELA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          VELA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          VELA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          NAVIRA_KEYSTORE_PATH: ${{ runner.temp }}/navira-release.jks
+          NAVIRA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          NAVIRA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          NAVIRA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: >
           ./gradlew :app:assembleRelease --no-daemon
           -PappVersionName=${{ steps.ver.outputs.name }}
           -PappVersionCode=${{ steps.ver.outputs.code }}
           -PmaptilerKey=${{ secrets.MAPTILER_KEY }}
-          -PabiSplits
+          -PappId=kenzo.app.navira -PabiSplits
 
       - name: Verify APK package and signing identity
         run: |
@@ -229,9 +229,9 @@ jobs:
           for apk in "${apks[@]}"; do
             "$apksigner" verify --verbose --print-certs "$apk"
             package="$("$aapt" dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n1)"
-            test "$package" = "app.vela.fork" || { echo "::error::Unexpected applicationId: $package"; exit 1; }
+            test "$package" = "kenzo.app.navira" || { echo "::error::Unexpected applicationId: $package"; exit 1; }
             cert="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-            test "$cert" = "$expected_cert" || { echo "::error::Signing certificate does not match upstream Vela identity."; exit 1; }
+            test "$cert" = "$expected_cert" || { echo "::error::Signing certificate does not match fork signing identity."; exit 1; }
             printf 'Verified %s: applicationId=%s, certificate=%s\n' "$apk" "$package" "$cert"
           done
 
@@ -241,7 +241,7 @@ jobs:
         run: |
           set -euo pipefail
           gh auth status
-          BRANCH_SHA="$(gh api "repos/$GITHUB_REPOSITORY/branches/Vela" --jq '.commit.sha')"
+          BRANCH_SHA="$(gh api "repos/$GITHUB_REPOSITORY/branches/Navira" --jq '.commit.sha')"
           test "$BRANCH_SHA" = "$GITHUB_SHA"
           RUN_SHA="$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           test "$RUN_SHA" = "$GITHUB_SHA"
@@ -249,7 +249,7 @@ jobs:
 
       - name: Archive current Persian build (immutable release)
         # Archive exactly one APK for each supported ABI.
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Vela'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Navira'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -257,12 +257,12 @@ jobs:
           VER="${{ steps.ver.outputs.name }}"
           CODE="${{ steps.ver.outputs.code }}"
           ARCHIVE_TAG="persian-v${VER}"
-          mapfile -t STAGED_APKS < <(bash scripts/stage-apks.sh vela-maps-persian vela-maps-persian.apk)
-          RELEASE_APKS=(vela-maps-persian-armv7.apk vela-maps-persian-arm64.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk)
+          mapfile -t STAGED_APKS < <(bash scripts/stage-apks.sh navira-maps-persian navira-maps-persian.apk)
+          RELEASE_APKS=(navira-maps-persian-armv7.apk navira-maps-persian-arm64.apk navira-maps-persian-x86.apk navira-maps-persian-x86_64.apk)
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
           done
-          NOTES="$(printf 'Persian preview build - ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork uses applicationId app.vela.fork and its established signing identity.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
+          NOTES="$(printf 'Persian preview build - ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork uses applicationId kenzo.app.navira and its established signing identity.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
           META="$RUNNER_TEMP/persian-archive-current.json"
           ARCHIVE_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$ARCHIVE_TAG"
           if curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$ARCHIVE_URL" -o "$META"; then
@@ -283,25 +283,25 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --prerelease \
               --target "$GITHUB_SHA" \
-              --title "Vela Persian Preview $VER" \
+              --title "Navira Persian Preview $VER" \
               --notes "$NOTES"
           fi
 
       - name: Publish persian branch build (rolling release)
         # Publish exactly one APK for each supported ABI; no universal APK.
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Vela'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Navira'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VER="${{ steps.ver.outputs.name }}"
           CODE="${{ steps.ver.outputs.code }}"
-          mapfile -t STAGED_APKS < <(bash scripts/stage-apks.sh vela-maps-persian vela-maps-persian.apk)
-          RELEASE_APKS=(vela-maps-persian-armv7.apk vela-maps-persian-arm64.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk)
+          mapfile -t STAGED_APKS < <(bash scripts/stage-apks.sh navira-maps-persian navira-maps-persian.apk)
+          RELEASE_APKS=(navira-maps-persian-armv7.apk navira-maps-persian-arm64.apk navira-maps-persian-x86.apk navira-maps-persian-x86_64.apk)
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
           done
-          NOTES="$(printf 'Persian preview build - ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork is signed with its established keystore and is not update-compatible with the official upstream Vela signing key. This fork uses applicationId app.vela.fork and can be installed alongside official Vela. App data and offline downloads remain separate. UI localization is in progress and untranslated strings fall back to English. Persian navigation uses phone TTS when no Persian neural voice is installed.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
+          NOTES="$(printf 'Persian preview build - ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork is signed with its established keystore and is not update-compatible with the official upstream signing key. This fork uses applicationId kenzo.app.navira and can be installed alongside official Vela. App data and offline downloads remain separate. The app interface is available in English and Persian. Persian navigation uses phone TTS when no Persian neural voice is installed.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
 
           ROLLING_META="$RUNNER_TEMP/persian-rolling-publish.json"
           ROLLING_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/persian"
@@ -313,12 +313,12 @@ jobs:
           fi
 
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            -f name="Vela Persian Preview Build" \
+            -f name="Navira Persian Preview Build" \
             -f body="$NOTES" \
             -F prerelease=true
 
           # Remove legacy universal assets from the rolling release.
-          for obsolete in vela-maps-persian.apk vela-maps-persian-all.apk; do
+          for obsolete in navira-maps-persian.apk navira-maps-persian-all.apk; do
             OBSOLETE_ID="$(jq -r --arg name "$obsolete" '.assets[] | select(.name == $name) | .id' "$ROLLING_META" | head -n1)"
             if [[ "$OBSOLETE_ID" =~ ^[0-9]+$ ]]; then
               gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$OBSOLETE_ID"
@@ -343,7 +343,7 @@ jobs:
           done
 
       - name: Verify published release with GitHub CLI
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Vela'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Navira'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -354,10 +354,10 @@ jobs:
           test "$(jq -r '.tag_name' "$RELEASE_META")" = "persian"
           test "$(jq -r '.prerelease' "$RELEASE_META")" = "true"
           grep -Fq "commit: $GITHUB_SHA" <(jq -r '.body' "$RELEASE_META")
-          jq -e '[.assets[].name] | any(. == "vela-maps-persian.apk" or . == "vela-maps-persian-all.apk") | not' "$RELEASE_META" >/dev/null
+          jq -e '[.assets[].name] | any(. == "navira-maps-persian.apk" or . == "navira-maps-persian-all.apk") | not' "$RELEASE_META" >/dev/null
           mkdir -p "$RUNNER_TEMP/persian-release-check"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n1)"
-          for apk in vela-maps-persian-armv7.apk vela-maps-persian-arm64.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk; do
+          for apk in navira-maps-persian-armv7.apk navira-maps-persian-arm64.apk navira-maps-persian-x86.apk navira-maps-persian-x86_64.apk; do
             APK_URL="$(jq -r --arg name "$apk" '.assets[] | select(.name == $name) | .browser_download_url' "$RELEASE_META")"
             test -n "$APK_URL" && [ "$APK_URL" != "null" ]
             gh release download persian --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir "$RUNNER_TEMP/persian-release-check" --clobber
@@ -379,7 +379,7 @@ jobs:
         run: |
           VER="${{ steps.ver.outputs.name }}"
           CODE="${{ steps.ver.outputs.code }}"
-          mapfile -t APKS < <(bash scripts/stage-apks.sh vela-maps-canary vela-maps-canary.apk)
+          mapfile -t APKS < <(bash scripts/stage-apks.sh navira-maps-canary navira-maps-canary.apk)
           # The newest change a USER can see (docs-only and comment-only commits are skipped,
           # scripts/changelog.sh), falling back to the plain subject when nothing qualifies.
           SUBJ="$(bash scripts/changelog.sh --latest HEAD)"
@@ -412,7 +412,7 @@ jobs:
               return 0
             fi
             gh release delete canary --yes --cleanup-tag 2>/dev/null || true
-            gh release create canary --prerelease --target "$GITHUB_SHA" --title "Vela $VER" --notes "$NOTES" "${APKS[@]}"
+            gh release create canary --prerelease --target "$GITHUB_SHA" --title "Navira $VER" --notes "$NOTES" "${APKS[@]}"
           }
           gh_retry publish_canary
 
@@ -443,7 +443,7 @@ jobs:
             exit 0
           fi
           VER="0.5.${{ github.run_number }}"
-          mapfile -t APKS < <(bash scripts/stage-apks.sh vela-maps "vela-maps-v${VER}.apk")
+          mapfile -t APKS < <(bash scripts/stage-apks.sh navira-maps "navira-maps-v${VER}.apk")
           # Build the changelog from the commit subjects since the previous release. Our commit
           # subjects are written as plain-language changelog lines, so this reads as real release
           # notes (what Obtainium shows people), not a raw hash dump.
@@ -466,7 +466,7 @@ jobs:
             # A try refused half way (release made, an upload refused) is cleared before the next.
             gh release delete "v${VER}" --yes --cleanup-tag 2>/dev/null || true
             gh release create "v${VER}" \
-              --title "Vela $VER nightly" \
+              --title "Navira $VER nightly" \
               --target "$GITHUB_SHA" \
               --prerelease \
               --notes "$NOTES" \
