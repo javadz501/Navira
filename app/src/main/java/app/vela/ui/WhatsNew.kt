@@ -84,9 +84,14 @@ object WhatsNew {
     }
 
     /** The release page for this build: the version tag, or the rolling canary release. */
-    fun releaseUrl(): String =
-        if (BuildConfig.VERSION_NAME.endsWith("-canary")) app.vela.core.config.VelaLinks.repo() + "/releases/tag/canary"
-        else app.vela.core.config.VelaLinks.repo() + "/releases/tag/v${BuildConfig.VERSION_NAME}"
+    fun releaseUrl(): String {
+        val tag = when {
+            BuildConfig.VERSION_NAME.endsWith("-canary") -> "canary"
+            BuildConfig.APPLICATION_ID == "kenzo.app.navira" -> "persian-v${BuildConfig.VERSION_NAME}"
+            else -> "v${BuildConfig.VERSION_NAME}"
+        }
+        return app.vela.core.config.VelaLinks.repo() + "/releases/tag/$tag"
+    }
 
     fun openRelease(context: Context) {
         try {
@@ -97,7 +102,11 @@ object WhatsNew {
     }
 
     private fun fetchNotes(): String? = runCatching {
-        val tag = if (BuildConfig.VERSION_NAME.endsWith("-canary")) "canary" else "v${BuildConfig.VERSION_NAME}"
+        val tag = when {
+            BuildConfig.VERSION_NAME.endsWith("-canary") -> "canary"
+            BuildConfig.APPLICATION_ID == "kenzo.app.navira" -> "persian-v${BuildConfig.VERSION_NAME}"
+            else -> "v${BuildConfig.VERSION_NAME}"
+        }
         val req = Request.Builder()
             .url(app.vela.core.config.VelaLinks.api("/releases/tags/$tag"))
             .header("Accept", "application/vnd.github+json")
