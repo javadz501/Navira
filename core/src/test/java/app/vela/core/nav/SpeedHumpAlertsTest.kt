@@ -6,7 +6,7 @@ import org.junit.Test
 
 class SpeedHumpAlertsTest {
     @Test fun `lead distance follows speed with safe lower and upper bounds`() {
-        assertEquals(60.0, SpeedHumpAlerts.leadDistance(30.0 / 3.6), 0.001)
+        assertEquals(60.0, SpeedHumpAlerts.leadDistanceM(30.0 / 3.6), 0.001)
         assertEquals(97.222, SpeedHumpAlerts.leadDistance(50.0 / 3.6), 0.01)
         assertEquals(136.111, SpeedHumpAlerts.leadDistance(70.0 / 3.6), 0.01)
         assertEquals(150.0, SpeedHumpAlerts.leadDistance(100.0 / 3.6), 0.001)
