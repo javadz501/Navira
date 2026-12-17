@@ -104,7 +104,7 @@
             android:allowEmbedded="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:supportsPictureInPicture="true"
-            android:theme="@style/Theme.Vela">
+            android:theme="@style/Theme.Vela.Starting">
             <!-- Android Automotive: a navigation app may stay on screen while the car moves. Without
                  this the car greys Vela out of its app list the moment it is in gear (seen on the
                  emulator); a production car also wants the app to come from a store it trusts. -->

@@ -8,4 +8,10 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+    <style name="Theme.Vela.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#003D40</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/navira_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Vela</item>
+    </style>
 </resources>
+
