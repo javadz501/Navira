@@ -441,7 +441,7 @@
     <string name="settings_voice_install_vela_hint">صدای پیشنهادی برای راهنمای مسیر. اگر حذف شد یا دریافت آن ناموفق بود، دوباره از همین‌جا نصب کنید.</string>
     <string name="settings_voice_library">کتابخانه صدا</string>
     <string name="settings_voice_nav_sample">نمونه راهنمای مسیر</string>
-    <string name="settings_voice_nav_sample_text">پس از چهارصد متر، به خیابان اصلی به راست بپیچید؛ مقصد در سمت چپ است.</string>
+    <string name="settings_voice_nav_sample_text">پس از چهارصد متر، به سمت راست حرکت کنید؛ مقصد در سمت چپ است.</string>
     <string name="settings_voice_none_hint">هنوز صدایی نصب نشده است. از کتابخانه صدا یک صدای طبیعی روی دستگاه دریافت کنید.</string>
     <string name="settings_voice_search_hint">برای گفتن عبارت جست‌وجو، میکروفون را نمایش می‌دهد.</string>
     <string name="settings_voice_search_toggle">میکروفون جست‌وجوی صوتی</string>

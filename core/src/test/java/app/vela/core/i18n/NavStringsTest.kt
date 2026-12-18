@@ -116,20 +116,38 @@ class NavStringsTest {
         assertEquals("به سمت راست بپیچید", FaNavStrings.repeatWithRoute("به سمت راست بپیچید"))
         assertEquals(emptyList<String>(), FaNavStrings.signParts("به سمت مرکز شهر"))
         assertEquals(null, FaNavStrings.stayOn("به مسیر ادامه دهید", "I 80"))
-        assertEquals("نام خیابان", FaNavStrings.expandForSpeech("نام خیابان"))
-        assertEquals("به سمت راست گردش کنید", FaNavStrings.expandForSpeech("به سمت راست بپیچید"))
+        assertEquals("نام خیابان.", FaNavStrings.expandForSpeech("نام خیابان"))
+        assertEquals("به سمت راست حرکت کنید.", FaNavStrings.expandForSpeech("به سمت راست بپیچید"))
+        assertEquals("به سمت چپ حرکت کنید.", FaNavStrings.expandForSpeech("به چپ گردش کنید"))
+        assertEquals("به سمت راست حرکت کنید.", FaNavStrings.expandForSpeech("به راست بچرخید"))
         assertEquals(
-            "به داخل میدان بروید و از دومین خروجی بیرون بروید",
+            "به داخل میدان بروید و از دومین خروجی بیرون بروید.",
             FaNavStrings.expandForSpeech("وارد میدان شوید و از دومین خروجی خارج شوید"),
         )
-        assertEquals("به مسیر اصلی بروید", FaNavStrings.expandForSpeech("وارد مسیر اصلی شوید"))
+        assertEquals("به مسیر اصلی بروید.", FaNavStrings.expandForSpeech("وارد مسیر اصلی شوید"))
+        assertEquals("به راه ورودی بروید.", FaNavStrings.expandForSpeech("وارد راه ورودی شوید"))
         assertEquals(
-            "از میدان بیرون بروید و به مسیر «خیابان آزادی» بروید",
+            "از میدان بیرون بروید و به مسیر «خیابان آزادی» بروید.",
             FaNavStrings.expandForSpeech("از میدان خارج شوید و وارد مسیر «خیابان آزادی» شوید"),
         )
         assertEquals(
-            "به سمت چپ حرکت کنید و به پارکینگ بروید",
+            "به پارکینگ سمت چپ بروید.",
             FaNavStrings.expandForSpeech("به سمت چپ وارد پارکینگ شوید"),
+        )
+        assertEquals(
+            "از خروجی شماره ۲ به سمت «مرکز شهر» بروید.",
+            FaNavStrings.expandForSpeech("از خروجی شماره ۲ به سمت «مرکز شهر» خارج شوید"),
+        )
+        assertEquals("توقف کنید.", FaNavStrings.expandForSpeech("بایستید"))
+        assertEquals("دور بزنید.", FaNavStrings.expandForSpeech("دور بزنید"))
+        assertEquals("حرکت کنید.", FaNavStrings.expandForSpeech("حرکت کنید"))
+        assertEquals(
+            "پس از چهارصد متر، به سمت راست حرکت کنید؛ مقصد در سمت چپ است.",
+            FaNavStrings.expandForSpeech("پس از چهارصد متر، به سمت راست بپیچید؛ مقصد در سمت چپ است."),
+        )
+        assertEquals(
+            "به مسیر «خیابان آزادی» بروید.",
+            FaNavStrings.expandForSpeech("وارد مسیر «خیابان آزادی» شوید"),
         )
     }
 

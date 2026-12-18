@@ -506,17 +506,52 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun useLanesToDo(side: LaneSide, count: Int, instruction: String): String =
         useLanes(side, count) + ". " + instruction
 
-    override fun expandForSpeech(text: String): String =
-        text
-            .replace("به سمت چپ وارد پارکینگ شوید", "به سمت چپ حرکت کنید و به پارکینگ بروید")
-            .replace("به سمت راست وارد پارکینگ شوید", "به سمت راست حرکت کنید و به پارکینگ بروید")
+    /**
+     * Normalize Persian navigation text for BOTH Piper and Android TTS.
+     *
+     * Keep this transformation speech-only: banners and maneuver cards retain the original wording.
+     * Prefer short, unambiguous verb phrases because the bundled Persian neural voice can blur some
+     * compound imperatives. Do not rewrite road/destination labels except where they are surrounded
+     * by a known maneuver template.
+     */
+    override fun expandForSpeech(text: String): String {
+        var spoken = text.trim()
+
+        // Direction changes: avoid the problematic "بپیچید" and the less consistently articulated
+        // "گردش کنید" ending. The replacement keeps the side explicit and uses a simpler verb phrase.
+        spoken = spoken.replace(
+            Regex("""به(?: سمت)? (چپ|راست) (?:بپیچید|گردش کنید|بچرخید)"""),
+            "به سمت $1 حرکت کنید",
+        )
+
+        // Entering / leaving a road feature. Rewrite the whole construction so the sentence remains
+        // grammatical; a blind replacement of "شوید" would produce broken Persian.
+        spoken = spoken
+            .replace("به سمت چپ وارد پارکینگ شوید", "به پارکینگ سمت چپ بروید")
+            .replace("به سمت راست وارد پارکینگ شوید", "به پارکینگ سمت راست بروید")
             .replace("وارد میدان شوید", "به داخل میدان بروید")
+            .replace("از میدان خارج شوید", "از میدان بیرون بروید")
+            .replace("از مسیر خارج شدید", "از مسیر بیرون رفتید")
+            .replace(Regex("""وارد مسیر «([^»]+)» شوید"""), "به مسیر «$1» بروید")
             .replace("وارد مسیر اصلی شوید", "به مسیر اصلی بروید")
             .replace("وارد راه ورودی شوید", "به راه ورودی بروید")
-            .replace(Regex("""وارد مسیر «([^»]+)» شوید"""), "به مسیر «$1» بروید")
-            .replace("از مسیر خارج شدید", "از مسیر بیرون رفتید")
+            .replace(Regex("""از (خروجی[^،؛.]*?) خارج شوید"""), "از $1 بروید")
             .replace("خارج شوید", "بیرون بروید")
-            .replace("بپیچید", "گردش کنید")
+            .replace(Regex("""وارد (پارکینگ|خیابان|جاده|مسیر|راه) شوید"""), "به $1 بروید")
+
+        // "Stop" is clearer and more consistently synthesized than the formal imperative.
+        spoken = spoken.replace("بایستید", "توقف کنید")
+
+        // Collapse accidental spacing introduced by composed templates. Preserve all road-name text.
+        spoken = spoken.replace(Regex("""[ \t]+"""), " ").trim()
+
+        // Give every spoken prompt an explicit terminal contour. Piper in particular can sound clipped
+        // when a short imperative is submitted without terminal punctuation.
+        if (spoken.isNotEmpty() && spoken.last() !in setOf('.', '!', '?', '؟', '؛', '…')) {
+            spoken += "."
+        }
+        return spoken
+    }
 
 }
 
