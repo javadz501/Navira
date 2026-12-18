@@ -98,7 +98,7 @@ class NavStringsTest {
             "مسیر سریع‌تری با حدود ۳ دقیقه صرفه‌جویی در دسترس است",
             FaNavStrings.fasterRouteAvailable(3),
         )
-        assertEquals("راهنمای صوتی فعال است. پس از چهارصد متر، به راست بپیچید.", FaNavStrings.voiceTest())
+        assertEquals("راهنمای صوتی فعال است. پس از چهارصد متر، به سمت راست گردش کنید.", FaNavStrings.voiceTest())
         assertEquals("با کشتی عبور کنید", FaNavStrings.ferry())
     }
 
@@ -117,6 +117,20 @@ class NavStringsTest {
         assertEquals(emptyList<String>(), FaNavStrings.signParts("به سمت مرکز شهر"))
         assertEquals(null, FaNavStrings.stayOn("به مسیر ادامه دهید", "I 80"))
         assertEquals("نام خیابان", FaNavStrings.expandForSpeech("نام خیابان"))
+        assertEquals("به سمت راست گردش کنید", FaNavStrings.expandForSpeech("به سمت راست بپیچید"))
+        assertEquals(
+            "به داخل میدان بروید و از دومین خروجی بیرون بروید",
+            FaNavStrings.expandForSpeech("وارد میدان شوید و از دومین خروجی خارج شوید"),
+        )
+        assertEquals("به مسیر اصلی بروید", FaNavStrings.expandForSpeech("وارد مسیر اصلی شوید"))
+        assertEquals(
+            "از میدان بیرون بروید و به مسیر «خیابان آزادی» بروید",
+            FaNavStrings.expandForSpeech("از میدان خارج شوید و وارد مسیر «خیابان آزادی» شوید"),
+        )
+        assertEquals(
+            "به سمت چپ حرکت کنید و به پارکینگ بروید",
+            FaNavStrings.expandForSpeech("به سمت چپ وارد پارکینگ شوید"),
+        )
     }
 
     @Test

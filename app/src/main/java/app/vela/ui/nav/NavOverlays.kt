@@ -1144,9 +1144,15 @@ fun NavBarTop(
                 // is costing you. A half-minute tick keeps it honest.
                 var pausedTick by remember { mutableStateOf(0) }
                 LaunchedEffect(paused) { while (paused) { kotlinx.coroutines.delay(30_000); pausedTick++ } }
+                val navStrings = app.vela.core.i18n.NavStringsRegistry.current()
+                val distanceText = if (navStrings.locale.language == "fa") {
+                    navStrings.spokenDistance(shownMeters, app.vela.ui.Units.imperial.value)
+                } else {
+                    formatDistance(shownMeters)
+                }
+                val arrivalText = "\u2066" + formatArrivalClock(shownSeconds).also { pausedTick } + "\u2069"
                 FitText(
-                    formatDistance(shownMeters) +
-                        " · " + formatArrivalClock(shownSeconds).also { pausedTick } +
+                    distanceText + " | " + arrivalText +
                         when {
                             paused -> " · " + stringResource(R.string.nav_paused)
                             offRoute -> " · " + stringResource(R.string.nav_rerouting)

@@ -482,7 +482,7 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun stopsNotIncluded(): String = "امکان افزودن توقف‌ها به این مسیر نبود. دوباره تلاش می‌کنم."
     override fun leftYourRoute(): String = "از مسیر خارج شدید. مسیر سریع‌تر را دنبال می‌کنیم."
     override fun destinationAhead(): String = "مقصد در پیش روی شماست"
-    override fun voiceTest(): String = "راهنمای صوتی فعال است. پس از چهارصد متر، به راست بپیچید."
+    override fun voiceTest(): String = "راهنمای صوتی فعال است. پس از چهارصد متر، به سمت راست گردش کنید."
     override fun useLanes(side: LaneSide, count: Int): String {
         val direction = when (side) { LaneSide.LEFT -> "چپ"; LaneSide.RIGHT -> "راست"; LaneSide.CENTER -> "میانی" }
         val n = digits(count.toString())
@@ -506,7 +506,17 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun useLanesToDo(side: LaneSide, count: Int, instruction: String): String =
         useLanes(side, count) + ". " + instruction
 
-    override fun expandForSpeech(text: String): String = text
+    override fun expandForSpeech(text: String): String =
+        text
+            .replace("به سمت چپ وارد پارکینگ شوید", "به سمت چپ حرکت کنید و به پارکینگ بروید")
+            .replace("به سمت راست وارد پارکینگ شوید", "به سمت راست حرکت کنید و به پارکینگ بروید")
+            .replace("وارد میدان شوید", "به داخل میدان بروید")
+            .replace("وارد مسیر اصلی شوید", "به مسیر اصلی بروید")
+            .replace("وارد راه ورودی شوید", "به راه ورودی بروید")
+            .replace(Regex("""وارد مسیر «([^»]+)» شوید"""), "به مسیر «$1» بروید")
+            .replace("از مسیر خارج شدید", "از مسیر بیرون رفتید")
+            .replace("خارج شوید", "بیرون بروید")
+            .replace("بپیچید", "گردش کنید")
 
 }
 

@@ -154,7 +154,6 @@ import app.vela.core.model.ShortcutKind
 import app.vela.ui.RatingStars
 import app.vela.ui.SheetPalette
 import app.vela.ui.formatDistance
-import app.vela.ui.formatSpeed
 import app.vela.ui.formatSpeedLimit
 import app.vela.ui.formatDuration
 import app.vela.ui.Units
@@ -1360,7 +1359,7 @@ fun MapScreen(
                 Surface(
                     shape = CircleShape,
                     border = if (amoled) BorderStroke(1.dp, SheetPalette.BorderAmoled) else null,
-                    color = if (amoled) SheetPalette.Amoled else MaterialTheme.colorScheme.surface,
+                    color = if (amoled) SheetPalette.Amoled else if (darkTheme) MaterialTheme.colorScheme.surface else Color(0xFF202124),
                     shadowElevation = 3.dp,
                     modifier = if (abovePill) Modifier
                         .align(if (landscapeChrome) Alignment.BottomStart else Alignment.BottomCenter)
@@ -1749,12 +1748,9 @@ fun MapScreen(
             }
         }
 
-        // Unified speed readout (Google-style), bottom-left while MOVING - during nav AND during a
-        // free-drive (browsing without a route, moving on the clean map). Always shows the current
-        // speed; the posted limit (on-device graph maxspeed, else the streamed "Speed B" overlay)
-        // tucks into the SAME box when known, and it still reads clean as just a speed when no limit
-        // is available. Over the limit -> amber. In free-drive the scale bar hides (below) so the box
-        // owns the corner, like Google's driving view.
+        // Posted speed-limit readout, bottom-left during navigation and free-driving. The value
+        // comes from the offline routing graph or the streamed OSM maxspeed overlay; never substitute
+        // the vehicle's live speed when the road limit is unknown.
         val movingFree = !state.navigating && (state.mySpeed ?: 0f) > 3f &&
             !searchOpen && state.selected == null && !state.directionsOpen && !state.showSteps && !resultsShown
         val postedLimitKmh = state.speedLimitKmh ?: state.speedLimitOverlayKmh
@@ -2899,11 +2895,9 @@ private fun BoxScope.NavCorner(
             .padding(start = if (landscapeChrome) besideStart else 16.dp, bottom = if (landscapeChrome) 16.dp else navBarClearance),
     )
     val drivingBox = drivingBar && state.myLocation != null
-    if (!navAway && app.vela.ui.SpeedDisplay.on.value && (((state.navigating && !state.showSteps && !state.editingStops) && state.mySpeed != null) || movingFree || drivingBox)) {
+    if (!navAway && postedLimitKmh != null && app.vela.ui.SpeedDisplay.on.value && ((state.navigating && !state.showSteps && !state.editingStops) || movingFree || drivingBox)) {
         SpeedWidget(
-            speedMps = state.mySpeed,
             limitKmh = postedLimitKmh,
-            imperial = Units.imperial.value,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
@@ -6787,7 +6781,7 @@ private fun RoadPillText(name: String) {
         style = style,
         fontSize = style.fontSize * scale.floatValue,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+        color = Color.White,
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
@@ -6800,48 +6794,19 @@ private fun RoadPillText(name: String) {
 
 @Composable
 private fun SpeedWidget(
-    speedMps: Float?,
     limitKmh: Double?,
-    imperial: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val postedLimit = limitKmh?.let(::formatSpeedLimit) ?: return
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { speedBoxRightPx.intValue = 0 } }
     val modifier = modifier.onGloballyPositioned { c ->
         val at = c.positionInWindow()
         speedBoxRightPx.intValue = (at.x + c.size.width).roundToInt()
-        // The drive camera keeps the arrow above the box once large text widens it under the arrow.
         NavChromeEdges.speedTopPx = at.y.roundToInt()
         NavChromeEdges.speedRightPx = speedBoxRightPx.intValue
     }
     val dark = isAppInDarkTheme()
     val amoled = isAppInAmoled()
-    // Smooth the DISPLAYED speed (Google shows the fused estimate, not each raw doppler sample - the
-    // raw 1 Hz readout flickered 59/60/61 at a steady cruise), with a small deadband so a stop reads
-    // a clean 0 instead of 1 mph jitter.
-    val speedAnim = animateFloatAsState(
-        targetValue = (speedMps ?: 0f).let { if (it < 0.4f) 0f else it },
-        animationSpec = tween(durationMillis = 600),
-        label = "speed",
-    )
-    // Read through the DISPLAYED number: the tween changes every frame for 600 ms of each second,
-    // and reading it directly recomposed the widget ~36 times a second to show the same digits.
-    val shownSpeed by remember(imperial) {
-        androidx.compose.runtime.derivedStateOf {
-            val k = if (imperial) 2.236936f else 3.6f
-            kotlin.math.round(speedAnim.value * k) / k
-        }
-    }
-    val (value, unit) = formatSpeed(shownSpeed)
-    val speedDisp = if (imperial) shownSpeed * 2.236936f else shownSpeed * 3.6f
-    val limitDisp = limitKmh?.let { formatSpeedLimit(it).first }
-    val tol = if (imperial) 3f else 5f
-    val over = limitDisp != null && speedDisp > limitDisp + tol
-    val overColor = Color(0xFFE8514A)
-    val signInk = Color(0xFF202124)
-
-    // ONE rounded rectangle in both states (user 2026-07-14): without a posted limit it's a
-    // snug box around just the speed, and when a limit is known the box simply WIDENS as the
-    // sign joins it - the same surface growing, never a second widget or a shape change.
     Surface(
         shape = RoundedCornerShape(14.dp),
         border = if (amoled) BorderStroke(1.dp, SheetPalette.BorderAmoled) else null,
@@ -6850,44 +6815,23 @@ private fun SpeedWidget(
         shadowElevation = 4.dp,
         modifier = modifier,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
-            if (limitDisp != null) {
-                if (imperial) {
-                    Surface(
-                        shape = RoundedCornerShape(7.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.5.dp, signInk),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                        ) {
-                            Text(stringResource(R.string.map_speed_label), color = Color(0xFF3C4043), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, lineHeight = 8.sp)
-                            Text(stringResource(R.string.map_limit_label), color = Color(0xFF3C4043), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, lineHeight = 8.sp)
-                            Text("$limitDisp", color = if (over) overColor else signInk, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp)
-                        }
-                    }
-                } else {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White,
-                        border = BorderStroke(3.5.dp, Color(0xFFD32F2F)),
-                        modifier = Modifier.size(42.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("$limitDisp", color = if (over) overColor else signInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$value", fontSize = 25.sp, fontWeight = FontWeight.Bold, lineHeight = 27.sp, color = if (over) overColor else SheetPalette.ink(dark))
-                Text(unit, fontSize = 9.sp, color = SheetPalette.dim(dark), lineHeight = 10.sp)
-            }
+            Text(
+                postedLimit.first.toString(),
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 27.sp,
+                color = SheetPalette.ink(dark),
+            )
+            Text(
+                postedLimit.second,
+                fontSize = 9.sp,
+                color = SheetPalette.dim(dark),
+                lineHeight = 10.sp,
+            )
         }
     }
 }
