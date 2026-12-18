@@ -478,7 +478,7 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun intoLotThen(turnLeft: Boolean, label: String, left: Boolean?): String = intoLot(turnLeft) + "، سپس " + stopAhead(label, left)
     override fun fasterRoute(firstInstruction: String): String = "مسیر سریع‌تر انتخاب شد. " + firstInstruction
     override fun fasterRouteAvailable(minutes: Int): String = "مسیر سریع‌تری با حدود " + digits(minutes.toString()) + " دقیقه صرفه‌جویی در دسترس است"
-    override fun rerouting(): String = "در حال محاسبه دوباره مسیر"
+    override fun rerouting(): String = "دارم مسیر جدیدی پیدا می‌کنم."
     override fun stopsNotIncluded(): String = "امکان افزودن توقف‌ها به این مسیر نبود. دوباره تلاش می‌کنم."
     override fun leftYourRoute(): String = "از مسیر خارج شدید. مسیر سریع‌تر را دنبال می‌کنیم."
     override fun destinationAhead(): String = "مقصد در پیش روی شماست"

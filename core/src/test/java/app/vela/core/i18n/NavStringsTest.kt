@@ -93,7 +93,7 @@ class NavStringsTest {
         assertEquals("به Costco رسیدید", FaNavStrings.reachedStop("Costco"))
         assertEquals("به ایستگاه رسیدید", FaNavStrings.reachedStop(""))
         assertEquals("ایستگاه شما در سمت راست شما خواهد بود", FaNavStrings.stopAhead("", left = false))
-        assertEquals("در حال محاسبه دوباره مسیر", FaNavStrings.rerouting())
+        assertEquals("دارم مسیر جدیدی پیدا می‌کنم.", FaNavStrings.rerouting())
         assertEquals(
             "مسیر سریع‌تری با حدود ۳ دقیقه صرفه‌جویی در دسترس است",
             FaNavStrings.fasterRouteAvailable(3),
