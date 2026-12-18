@@ -28,7 +28,10 @@ object SpeechText {
             val word = text.substring(j + 1, punct)
             val nextStart = m.range.last + 1
             val next = text.getOrNull(nextStart) ?: continue
-            if (word.length > 1 && word.lowercase() !in NO_SPLIT_BEFORE && (next.isUpperCase() || next.isDigit())) {
+            val nextScript = Character.UnicodeScript.of(next.code)
+            val startsNewSentence = next.isUpperCase() || next.isDigit() ||
+                nextScript == Character.UnicodeScript.ARABIC
+            if (word.length > 1 && word.lowercase() !in NO_SPLIT_BEFORE && startsNewSentence) {
                 cuts.add(nextStart)
             }
         }
@@ -218,11 +221,11 @@ object SpeechText {
     )
 
     // Terminal punctuation followed by whitespace (so "0.5 mi" and a trailing "." don't match).
-    private val SENTENCE_BREAK = Regex("[.!?]+\\s+")
+    private val SENTENCE_BREAK = Regex("[.!?؟]+\\s+")
 
     // Comma/semicolon followed by whitespace — a clause beat. The required space means a grouped
     // number ("1,000") is never split (comma-digit has no space).
-    private val CLAUSE_BREAK = Regex("[,;]\\s+")
+    private val CLAUSE_BREAK = Regex("[,;،؛]\\s+")
 
     // A period after one of these is an abbreviation/name dot, not a sentence end — don't split on it.
     // Road-type + directional + title abbreviations AND the words forSpeech expands them into.

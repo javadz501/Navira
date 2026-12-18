@@ -84,6 +84,36 @@ class SpeechTextTest {
         assertEquals(listOf("Continue on Elm St. then turn right"), split("Continue on Elm St. then turn right"))
     }
 
+    @Test fun `Persian sentence endings split even though Arabic script has no uppercase`() {
+        assertEquals(
+            listOf("مسیریابی آغاز شد.", "به سمت راست حرکت کنید."),
+            split("مسیریابی آغاز شد. به سمت راست حرکت کنید."),
+        )
+        assertEquals(
+            listOf("به مقصد رسیدید؟", "مسیر دیگری انتخاب کنید."),
+            split("به مقصد رسیدید؟ مسیر دیگری انتخاب کنید."),
+        )
+    }
+
+    @Test fun `Persian comma and semicolon create clause beats`() {
+        assertEquals(
+            listOf("پس از چهارصد متر،", "به سمت راست حرکت کنید؛", "سپس به مسیر اصلی بروید"),
+            clauses("پس از چهارصد متر، به سمت راست حرکت کنید؛ سپس به مسیر اصلی بروید"),
+        )
+        assertEquals(
+            listOf(
+                "پس از چهارصد متر،" to 0.16f,
+                "به سمت راست حرکت کنید؛" to 0.16f,
+                "سپس به مسیر اصلی بروید." to 0f,
+            ),
+            SpeechText.speechFragments(
+                "پس از چهارصد متر، به سمت راست حرکت کنید؛ سپس به مسیر اصلی بروید.",
+                0.32f,
+                0.16f,
+            ),
+        )
+    }
+
     // --- Numbers / trailing punctuation must NOT split ---
 
     @Test fun `decimal does not split`() {
