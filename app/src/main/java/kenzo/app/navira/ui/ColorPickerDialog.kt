@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,34 +39,37 @@ fun ColorPickerDialog(title: String, initialColor: String, onSave: (String) -> U
     var hex by remember(initialColor) { mutableStateOf(initialColor.removePrefix("#").uppercase(Locale.US).take(6)) }
     val valid = hex.matches(Regex("[0-9A-F]{6}"))
     val preview = if (valid) Color(android.graphics.Color.parseColor("#$hex")) else MaterialTheme.colorScheme.primary
-    AlertDialog(
+    NaviraDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.size(30.dp).clip(CircleShape).background(preview).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
-                    Text("#$hex", modifier = Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    presets.forEach { preset ->
-                        val selected = hex.equals(preset.removePrefix("#"), ignoreCase = true)
-                        Spacer(Modifier.size(32.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(preset)))
-                            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
-                            .clickable { hex = preset.removePrefix("#") })
-                    }
-                }
-                OutlinedTextField(value = hex, onValueChange = { value ->
-                    hex = value.filter { it.isDigit() || it.lowercaseChar() in 'a'..'f' }.take(6).uppercase(Locale.US)
-                }, label = { Text(stringResource(R.string.color_picker_hex)) }, singleLine = true, isError = hex.isNotEmpty() && !valid, modifier = Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave("#$hex") }, enabled = valid) { Text(stringResource(R.string.list_save)) } },
-        dismissButton = {
+        title = title,
+        confirmText = stringResource(R.string.list_save),
+        onConfirm = { onSave("#$hex") },
+        dismissText = stringResource(R.string.list_cancel),
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onReset != null) TextButton(onClick = onReset) { Text(stringResource(R.string.color_picker_reset)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.list_cancel)) }
+                Spacer(Modifier.size(30.dp).clip(CircleShape).background(preview).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+                Text("#$hex", modifier = Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
             }
-        },
-    )
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                presets.forEach { preset ->
+                    val selected = hex.equals(preset.removePrefix("#"), ignoreCase = true)
+                    Spacer(Modifier.size(32.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(preset)))
+                        .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+                        .dpadHighlight(CircleShape)
+                        .clickable { hex = preset.removePrefix("#") })
+                }
+            }
+            OutlinedTextField(value = hex, onValueChange = { value ->
+                hex = value.filter { it.isDigit() || it.lowercaseChar() in 'a'..'f' }.take(6).uppercase(Locale.US)
+            }, label = { Text(stringResource(R.string.color_picker_hex)) }, singleLine = true, isError = hex.isNotEmpty() && !valid,
+                modifier = Modifier.fillMaxWidth().dpadFieldEscape())
+            if (onReset != null) {
+                TextButton(onClick = onReset, modifier = Modifier.dpadHighlight(RoundedCornerShape(20.dp))) {
+                    Text(stringResource(R.string.color_picker_reset))
+                }
+            }
+        }
+    }
 }
