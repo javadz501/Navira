@@ -6415,7 +6415,7 @@ PropertyFactory.iconPadding(2f),
         // Speed humps are a separate, lower-zoom layer: they are useful before the close-up
         // junction signs, without lowering the dense signal/stop-sign layer's browse threshold.
         val humps = SymbolLayer(HUMPS_LAYER, CONTROLS_SRC).apply {
-            setMinZoom(HUMPS_BROWSE_SHOW_ZOOM)
+            setMinZoom(HUMPS_SHOW_ZOOM)
             setFilter(Expression.eq(Expression.get("icon"), Expression.literal(HUMP_IMG)))
             setProperties(
                 PropertyFactory.iconImage(Expression.get("icon")),
