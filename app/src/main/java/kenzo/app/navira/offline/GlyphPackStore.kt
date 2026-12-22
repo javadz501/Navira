@@ -26,7 +26,7 @@ object GlyphPackStore {
     /** The glyph set's generation. 2 = Google Sans Flex over Roboto over Noto (2026-09-30); a pack
      *  unzipped before that has no marker and reads as 1. The asset name on the release is fixed,
      *  so this is how a phone learns its copy is the older set. */
-    private const val PACK_VERSION = 2
+    private const val PACK_VERSION = 3
     private fun versionFile(context: Context) = File(glyphRoot(context), "version.txt")
 
     /** Installed, but an older glyph set than the one published. It still draws; [ensureInstalled]
@@ -46,7 +46,9 @@ object GlyphPackStore {
         else -> font
     }
 
-    fun installed(context: Context): Boolean = File(glyphRoot(context), "Noto Sans Regular/0-255.pbf").isFile
+    fun installed(context: Context): Boolean =
+        File(glyphRoot(context), "Noto Sans Regular/0-255.pbf").isFile &&
+        File(glyphRoot(context), "Vazirmatn Bold/1536-1791.pbf").isFile
 
     /** The style `glyphs` template for the installed pack, or null when it is not on disk. */
     fun glyphUrl(context: Context): String? =
@@ -104,6 +106,7 @@ object GlyphPackStore {
                     }
                 }
                 check(File(staging, "Noto Sans Regular/0-255.pbf").isFile) { "pack has no Noto Sans Regular" }
+                check(File(staging, "Vazirmatn Bold/1536-1791.pbf").isFile) { "pack has no Vazirmatn Bold Arabic glyphs" }
                 File(staging, "version.txt").writeText(PACK_VERSION.toString())
                 old.deleteRecursively()
                 if (root.exists()) check(root.renameTo(old)) { "could not set the old pack aside" }
