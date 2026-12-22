@@ -7220,6 +7220,16 @@ private val NON_LATIN_UI_LANGS =
 private fun uiWantsLatinLabels(): Boolean =
     kenzo.app.navira.ui.AppLocale.effective().language.lowercase() !in NON_LATIN_UI_LANGS
 
+/** Persian navigation callouts use the bundled Vazirmatn Bold glyph stack. Other UI languages
+ *  keep the map's standard Noto bold face. Noto remains a fallback for glyphs Vazirmatn lacks. */
+private fun navRoadLabelFont(): Array<String> =
+    if (kenzo.app.navira.ui.AppLocale.effective().language.equals("fa", ignoreCase = true))
+        arrayOf("Vazirmatn Bold", "Noto Sans Bold")
+    else
+        arrayOf("Noto Sans Bold")
+
+private const val NAV_ROAD_LABEL_TEXT_SIZE = 14.5f
+
 /** The textField expression for a road-name label, by Settings > Map > Names on the map
  *  ([kenzo.app.navira.ui.MapNames], issue #738): for a Latin-script UI the real English name (name:en),
  *  then the basemap's romanized name:latin or the local `name` as chosen, or the local name alone;
@@ -7595,8 +7605,8 @@ private fun ensureNavRoadLabels(style: Style, on: Boolean, dark: Boolean, densit
                     .withFilter(navLabelPassedFilter(filter))
                     .withProperties(
                         PropertyFactory.textField(roadLabelTextField()),
-                        PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
-                        PropertyFactory.textSize(12.5f),
+                        PropertyFactory.textFont(navRoadLabelFont()),
+                        PropertyFactory.textSize(NAV_ROAD_LABEL_TEXT_SIZE),
                         PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_POINT),
                         // Horizontal + upright regardless of the road's angle or the camera tilt -
                         // the whole point vs the line-following basemap labels. The ICON pins to
