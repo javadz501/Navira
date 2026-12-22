@@ -118,7 +118,7 @@ private object NaviraBackup {
         val archive = File(context.cacheDir, "navira-export.navira")
         try {
             val sources = mutableListOf<Pair<String, File>>()
-            val offlineRoot = StorageLocation.root(context)
+            val offlineRoot = withContext(Dispatchers.Main) { StorageLocation.root(context) }
             StorageLocation.FOLDERS.forEach { collectFiles(File(offlineRoot, it), "offline/$it", sources) }
             collectFiles(kenzo.app.navira.core.voice.NaviraPiper.rootDir(context), "voices/piper", sources)
 
@@ -129,12 +129,13 @@ private object NaviraBackup {
                 sources += "prefs/$name.json" to file
             }
 
-            val dbPath = FileSource.getInstance(context).getResourcesCachePath(context)
-            val db = File(dbPath)
+            val cacheDirectory = File(FileSource.getResourcesCachePath(context))
+            val db = File(cacheDirectory, "mbgl-offline.db")
             if (db.isFile) {
                 sources += "maplibre/offline.db" to db
-                File("$dbPath-wal").takeIf { it.isFile }?.let { sources += "maplibre/offline.db-wal" to it }
-                File("$dbPath-shm").takeIf { it.isFile }?.let { sources += "maplibre/offline.db-shm" to it }
+                File(db.path + "-wal").takeIf { it.isFile }?.let { sources += "maplibre/offline.db-wal" to it }
+                File(db.path + "-shm").takeIf { it.isFile }?.let { sources += "maplibre/offline.db-shm" to it }
+                File(db.path + "-journal").takeIf { it.isFile }?.let { sources += "maplibre/offline.db-journal" to it }
             }
 
             val records = JSONArray()
@@ -327,21 +328,27 @@ private object NaviraBackup {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private suspend fun packMapDatabase(context: Context) = suspendCancellableCoroutine<Unit> { c ->
-        runCatching {
-            OfflineManager.getInstance(context).packDatabase(object : OfflineManager.FileSourceCallback {
-                override fun onSuccess() { if (c.isActive) c.resume(Unit) }
-                override fun onError(message: String) { if (c.isActive) c.resumeWithException(IllegalStateException(message)) }
-            })
-        }.onFailure { if (c.isActive) c.resumeWithException(it) }
+    private suspend fun packMapDatabase(context: Context) {
+        val manager = withContext(Dispatchers.Main) { OfflineManager.getInstance(context) }
+        suspendCancellableCoroutine<Unit> { c ->
+            runCatching {
+                manager.packDatabase(object : OfflineManager.FileSourceCallback {
+                    override fun onSuccess() { if (c.isActive) c.resume(Unit) }
+                    override fun onError(message: String) { if (c.isActive) c.resumeWithException(IllegalStateException(message)) }
+                })
+            }.onFailure { if (c.isActive) c.resumeWithException(it) }
+        }
     }
 
-    private suspend fun mergeMapDatabase(context: Context, path: String) = suspendCancellableCoroutine<Unit> { c ->
-        runCatching {
-            OfflineManager.getInstance(context).mergeOfflineRegions(path, object : OfflineManager.MergeOfflineRegionsCallback {
-                override fun onMerge(regions: Array<OfflineRegion>?) { if (c.isActive) c.resume(Unit) }
-                override fun onError(error: String) { if (c.isActive) c.resumeWithException(IllegalStateException(error)) }
-            })
-        }.onFailure { if (c.isActive) c.resumeWithException(it) }
+    private suspend fun mergeMapDatabase(context: Context, path: String) {
+        val manager = withContext(Dispatchers.Main) { OfflineManager.getInstance(context) }
+        suspendCancellableCoroutine<Unit> { c ->
+            runCatching {
+                manager.mergeOfflineRegions(path, object : OfflineManager.MergeOfflineRegionsCallback {
+                    override fun onMerge(regions: Array<OfflineRegion>?) { if (c.isActive) c.resume(Unit) }
+                    override fun onError(error: String) { if (c.isActive) c.resumeWithException(IllegalStateException(error)) }
+                })
+            }.onFailure { if (c.isActive) c.resumeWithException(it) }
+        }
     }
 }
