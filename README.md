@@ -8,7 +8,6 @@
 
 Explore maps, discover places, plan journeys and navigate with live traffic or offline data — without requiring a Google account, Google Play Services or a Google Maps SDK.
 
-[![Build](https://img.shields.io/github/actions/workflow/status/javadz501/Navira/ci.yml?branch=Navira&label=build)](../../actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
 [Features](#features) · [Privacy](#privacy-and-network-transparency) · [Screenshots](#screenshots) · [Install](#installation) · [Build](#building-from-source) · [Documentation](#documentation)
@@ -127,7 +126,7 @@ Navira is designed to make the source and purpose of network requests understand
 
 ### Google-free mode
 
-The **Use Navira without Google** setting disables requests to Google hosts. In this mode, Navira uses open data and supported open routing services for map browsing, search and navigation. Downloaded regions provide the strongest offline experience.
+The **Use Navira without Google** setting disables requests to Google hosts for normal map, search, place and routing features. In this mode, Navira uses open data and supported open routing services for map browsing, search and navigation. One exception is resolving shortened Google Maps links: that may contact Google unless **Open shared Google Maps links** is disabled. Downloaded regions provide the strongest offline experience.
 
 Some online features are consequently unavailable in Google-free mode, including Google's live place details, reviews, photos, traffic information and Street View. Open-data coverage and offline downloads determine what remains available.
 
