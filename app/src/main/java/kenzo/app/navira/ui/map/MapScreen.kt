@@ -1682,7 +1682,6 @@ fun MapScreen(
                     Text(
                         if (state.voiceMuted) "🗣️" else "🔇",
                         style = MaterialTheme.typography.titleLarge,
-                        contentDescription = null,
                     )
                 }
                 kenzo.app.navira.ui.nav.NavFab(
@@ -6772,7 +6771,7 @@ internal val navFabTopPx = androidx.compose.runtime.mutableIntStateOf(0)
 private fun RoadPillText(name: String) {
     val text = remember(name) { kenzo.app.navira.core.util.RoadNameShort.shorten(name) }
     val scale = remember(text) { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     // Its height (the tallest at this density and font scale) is what the drive camera leaves
     // under the arrow for it.
     val dens = LocalDensity.current
