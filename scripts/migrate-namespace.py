@@ -68,4 +68,4 @@ if left:
     raise SystemExit("Legacy package paths remain: " + ", ".join(left[:30]))
 subprocess.run(["git", "diff", "--check"], check=True)
 print("Updated text files:", len(changed), "Moved paths:", len(moves))
-print("Namespace migration validation passed; workflow definitions were intentionally excluded.")
+print("Namespace migration validation passed; existing workflow definitions remain unchanged.")
