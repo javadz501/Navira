@@ -7228,6 +7228,7 @@ private fun navRoadLabelFont(): Array<String> =
     else
         arrayOf("Noto Sans Bold")
 
+// Keep Persian cross-street labels legible during active navigation.
 private const val NAV_ROAD_LABEL_TEXT_SIZE = 16f
 
 /** The textField expression for a road-name label, by Settings > Map > Names on the map
