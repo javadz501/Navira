@@ -2,10 +2,13 @@ package app.vela
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import app.vela.core.data.MapLinkParser
@@ -17,12 +20,36 @@ import app.vela.ui.theme.isAppInDarkTheme
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
+import com.google.android.gms.common.api.ResolvableApiException
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.LocationSettingsRequest
+import com.google.android.gms.location.Priority
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private companion object {
+        const val LOCATION_SETTINGS_PREFS = "location_settings"
+        const val KEY_LOCATION_ACCURACY_PROMPTED = "google_location_accuracy_prompted"
+    }
+
     // Same instance the Compose tree gets (both resolve to this activity's store),
     // so a deep link handled here shows up in the UI.
     private val vm: MapViewModel by viewModels()
+
+    private var checkingLocationSettings = false
+    private var locationAccuracyPromptInFlight = false
+
+    private val locationAccuracyResolution = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) {
+        locationAccuracyPromptInFlight = false
+        getSharedPreferences(LOCATION_SETTINGS_PREFS, MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true)
+            .apply()
+    }
 
     /** Apply the in-app language override to this Activity's resources (no-op when following the
      *  system locale) so `stringResource` resolves in the chosen language. */
@@ -48,6 +75,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The 12/24-hour clock setting can change while Vela sits in the background (issue #357).
         app.vela.ui.Clock24.refresh(this)
+        maybePromptForGoogleLocationAccuracy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,6 +129,58 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+
+    /**
+     * Offer Google's system Location Accuracy resolution once, after the user has granted
+     * a location permission. The app keeps using AOSP LocationManager; this only enables
+     * the platform's network-location accuracy path when Google Play services is available.
+     */
+    private fun maybePromptForGoogleLocationAccuracy() {
+        if (checkingLocationSettings || locationAccuracyPromptInFlight) return
+
+        val prefs = getSharedPreferences(LOCATION_SETTINGS_PREFS, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_LOCATION_ACCURACY_PROMPTED, false)) return
+
+        val hasLocationPermission =
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!hasLocationPermission) return
+
+        checkingLocationSettings = true
+        val locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000L).build()
+        val settingsRequest = LocationSettingsRequest.Builder()
+            .addLocationRequest(locationRequest)
+            .setAlwaysShow(true)
+            .build()
+
+        LocationServices.getSettingsClient(this)
+            .checkLocationSettings(settingsRequest)
+            .addOnSuccessListener {
+                checkingLocationSettings = false
+                prefs.edit().putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true).apply()
+            }
+            .addOnFailureListener { error ->
+                checkingLocationSettings = false
+                if (error is ResolvableApiException) {
+                    locationAccuracyPromptInFlight = true
+                    runCatching {
+                        locationAccuracyResolution.launch(
+                            IntentSenderRequest.Builder(error.resolution).build(),
+                        )
+                    }.onFailure {
+                        locationAccuracyPromptInFlight = false
+                        prefs.edit().putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true).apply()
+                    }
+                } else {
+                    // Play services may be absent or unavailable on degoogled devices.
+                    // Do not keep retrying on every Activity resume; AOSP location remains active.
+                    prefs.edit().putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true).apply()
+                }
+            }
     }
 
     /** A portrait-ish mini map, Google's PiP proportions. */
