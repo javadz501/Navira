@@ -117,8 +117,11 @@ object MapFonts {
         val fontsBase = kenzo.app.navira.core.config.NaviraLinks.mapFonts().trimEnd('/')
 
         // A host that can't serve glyphs must never be in the style the map renders.
-        val probeUrl = "$fontsBase/Noto%20Sans%20Regular/0-255.pbf"
-        val fontsOk = runCatching {
+        val probeUrls = listOf(
+            "$fontsBase/Noto%20Sans%20Regular/0-255.pbf",
+            "$fontsBase/Vazirmatn%20Bold/1536-1791.pbf",
+        )
+        val fontsOk = probeUrls.all { probeUrl -> runCatching {
             http.newCall(Request.Builder().url(probeUrl).build()).execute().use { r ->
                 // Manual head read: InputStream.readNBytes is API 33+, minSdk is 26.
                 val head = ByteArray(16)
@@ -132,7 +135,7 @@ object MapFonts {
                 }
                 r.isSuccessful && n == head.size && head[0] == 0x0a.toByte()
             }
-        }.getOrDefault(false)
+        }.getOrDefault(false) }
         if (!fontsOk) {
             evict(look, f)
             return
