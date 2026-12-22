@@ -391,9 +391,8 @@ private fun ChoiceCard(selected: Boolean, title: String, gives: String, sends: S
     }
 }
 
-/** The Navira mark as the launcher draws it: the two-tone sail on the brand gradient. The launcher
- *  foreground keeps its art inside the adaptive icon's safe zone, so it is drawn 1.5 times the
- *  box and clipped. */
+/** Draw the supplied raster logo directly. Compose painterResource supports raster assets and
+ *  VectorDrawable resources, not bitmap/inset XML wrappers. Fit the complete artwork without crop. */
 @Composable
 private fun NaviraMark(size: androidx.compose.ui.unit.Dp) {
     Box(
@@ -408,9 +407,9 @@ private fun NaviraMark(size: androidx.compose.ui.unit.Dp) {
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(R.drawable.navira_welcome_mark),
+            painter = androidx.compose.ui.res.painterResource(R.drawable.navira_logo),
             contentDescription = null,
-            modifier = Modifier.requiredSize(size * 1.5f),
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
