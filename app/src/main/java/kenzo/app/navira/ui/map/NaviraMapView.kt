@@ -7228,7 +7228,7 @@ private fun navRoadLabelFont(): Array<String> =
     else
         arrayOf("Noto Sans Bold")
 
-private const val NAV_ROAD_LABEL_TEXT_SIZE = 14.5f
+private const val NAV_ROAD_LABEL_TEXT_SIZE = 16f
 
 /** The textField expression for a road-name label, by Settings > Map > Names on the map
  *  ([kenzo.app.navira.ui.MapNames], issue #738): for a Latin-script UI the real English name (name:en),
