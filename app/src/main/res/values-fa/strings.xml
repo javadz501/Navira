@@ -1508,4 +1508,12 @@
     <string name="trip_shortcut_themed">هماهنگی با نمادهای هم‌تم</string>
     <string name="map_speed_label">حداکثر</string>
     <string name="map_limit_label">سرعت</string>
+    <string name="settings_backup_restore">پشتیبان‌گیری و بازیابی</string>
+    <string name="settings_backup_hint">یک فایل پشتیبان قابل‌انتقال شامل نقشه‌های آفلاین دانلودشده، صداهای Piper، تنظیمات برنامه، مکان‌های ذخیره‌شده و مسیرهای ذخیره‌شده بسازید و بعداً آن را در نسخه‌های جدید ناویرا بازیابی کنید.</string>
+    <string name="settings_backup_export">خروجی گرفتن از پشتیبان</string>
+    <string name="settings_backup_import">وارد کردن پشتیبان</string>
+    <string name="settings_backup_working">در حال آماده‌سازی پشتیبان…</string>
+    <string name="settings_backup_export_done">فایل پشتیبان با موفقیت ذخیره شد.</string>
+    <string name="settings_backup_import_done">پشتیبان بازیابی شد. اگر بعضی تنظیمات فوراً اعمال نشدند، ناویرا را دوباره اجرا کنید.</string>
+    <string name="settings_backup_failed">عملیات پشتیبان‌گیری ناموفق بود: %1$s</string>
 </resources>

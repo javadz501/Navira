@@ -73,6 +73,10 @@ internal fun OfflineSettingsScreen(vm: MapViewModel, onBack: () -> Unit, onClose
     SettingsScaffold(stringResource(R.string.settings_offline), onBack) { topRow ->
         Spacer(Modifier.height(4.dp))
         PageIntro(stringResource(R.string.settings_offline_hint))
+        SettingsGroup(title = stringResource(R.string.settings_backup_restore)) {
+            NaviraBackupSection()
+        }
+        Spacer(Modifier.height(12.dp))
         var regions by remember { mutableStateOf<List<OfflineRegion>>(emptyList()) }
         LaunchedEffect(Unit) { OfflineMaps.list(context) { regions = it } }
         // -1 = not loaded yet; used only to decide the "saved areas predate offline addresses" nudge below.

@@ -1551,4 +1551,12 @@
     <string name="trip_shortcut_themed">Match themed icons</string>
     <string name="map_speed_label">SPEED</string>
     <string name="map_limit_label">LIMIT</string>
+    <string name="settings_backup_restore">Backup and restore</string>
+    <string name="settings_backup_hint">Export one portable Navira backup containing downloaded offline maps, Piper voices, app settings, saved places and saved routes. Import it later into a newer Navira version.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="settings_backup_working">Preparing backup…</string>
+    <string name="settings_backup_export_done">Backup exported successfully.</string>
+    <string name="settings_backup_import_done">Backup restored. Restart Navira if a restored setting is not reflected immediately.</string>
+    <string name="settings_backup_failed">Backup operation failed: %1$s</string>
 </resources>
