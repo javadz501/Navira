@@ -119,6 +119,15 @@ class SavedPlaceStore @Inject constructor(
         return true
     }
 
+    /** Sets or clears a quick-saved place's own marker color. False when it is not saved. */
+    fun setColor(id: String, color: Long?): Boolean {
+        val current = saved()
+        if (current.none { it.id == id }) return false
+        val updated = current.map { if (it.id == id) it.copy(color = color) else it }
+        prefs.edit().putString(KEY, json.encodeToString(updated)).apply()
+        return true
+    }
+
     /** Pin or unpin [id] on the search page. False when it is not saved. */
     fun setPinned(id: String, pinned: Boolean): Boolean {
         val current = saved()

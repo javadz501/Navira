@@ -615,14 +615,31 @@ fun MapScreen(
     var navSearchOpen by remember { mutableStateOf(false) }
     // Issue #629: the saved place whose own map icon is being picked.
     var iconPickFor by remember { mutableStateOf<kenzo.app.navira.core.model.Place?>(null) }
+    var colorPickFor by remember { mutableStateOf<kenzo.app.navira.core.model.Place?>(null) }
     iconPickFor?.let { p ->
         val list = vm.listsContaining(p).firstOrNull()
         PlaceIconDialog(
             placeName = p.name,
             initial = vm.placeIcon(p) ?: list?.icon,
-            color = list?.color ?: 0xFF1A73E8,
+            color = vm.placeColor(p) ?: list?.color ?: 0xFF1A73E8,
             onSave = { vm.setPlaceIcon(p, it); iconPickFor = null },
             onDismiss = { iconPickFor = null },
+        )
+    }
+    colorPickFor?.let { p ->
+        val list = vm.listsContaining(p).firstOrNull()
+        val inheritedColor = list?.places?.firstOrNull { it.matches(p.id, p.featureId) }?.color ?: list?.color ?: 0xFF1A73E8
+        val initialColor = vm.placeColor(p) ?: inheritedColor
+        kenzo.app.navira.ui.ColorPickerDialog(
+            title = stringResource(R.string.place_icon_color_title, p.name),
+            initialColor = "#%06X".format(Locale.US, initialColor and 0xFFFFFFL),
+            onSave = { hex ->
+                val color = (android.graphics.Color.parseColor(hex).toLong() and 0x00FFFFFFL) or 0xFF000000L
+                vm.setPlaceColor(p, color)
+                colorPickFor = null
+            },
+            onReset = { vm.setPlaceColor(p, null); colorPickFor = null },
+            onDismiss = { colorPickFor = null },
         )
     }
     // Ending a drive. Back (a swipe from the edge, easy to make by accident) always asks first; the
@@ -1184,7 +1201,7 @@ fun MapScreen(
             onOverlayState = { overlayDebugState = it },
             onNavZoomOverride = { navZoomOverride = it },
         )
-        // Picture-in-picture strips the UI to the bare map + the turn strip below: the whole
+        // Picture-in-picture strips the UI to the bare map: the whole
         // chrome tree composes only when the window is a real screen (MainActivity flips the
         // holder). One gate around everything after the map keeps the diff merge-friendly.
         val pipUi = kenzo.app.navira.ui.PipMode.active.value
@@ -2213,6 +2230,7 @@ fun MapScreen(
                 onCreateListWith = { name -> val id = vm.createList(name); vm.addPlaceToList(id, state.selected!!) },
                 onSetNote = { note -> vm.setPlaceNote(state.selected!!, note) },
                 onChooseIcon = { iconPickFor = state.selected },
+                onChooseColor = { colorPickFor = state.selected },
                 minimizeTick = sheetPanTick,
                 // No navigationBarsPadding here: the sheet's background should reach
                 // the screen bottom (no map peeking through under the nav bar); the
@@ -2780,7 +2798,6 @@ fun MapScreen(
         if (state.areaPicking && !pipUi) {
             AreaPickOverlay(state, vm, zoomButtons = dpadMode || kenzo.app.navira.ui.PreferButtons.on.value) { mapDpad.zoomBy(it) }
         }
-        PipNavOverlay(state, pipUi)
     }
 }
 
@@ -3953,13 +3970,16 @@ private fun MapSurface(
             state.lists.forEach { l ->
                 l.places.forEach { lp ->
                     if (lp.layer != null && lp.layer in l.hiddenLayers) return@forEach // a custom map's hidden layer (#669)
-                    if (seen.add(lp.id)) add(SavedPin(lp.lat, lp.lng, lp.icon ?: l.icon, lp.color ?: l.color, lp.iconUrl.takeIf { lp.icon == null }, name = lp.name) to lp.toPlace()) // its own icon first (#629), its own color (#669)
+                    if (seen.add(lp.id)) {
+                        val savedColor = state.saved.firstOrNull { it.id == lp.id }?.color
+                        add(SavedPin(lp.lat, lp.lng, lp.icon ?: l.icon, savedColor ?: lp.color ?: l.color, lp.iconUrl.takeIf { lp.icon == null }, name = lp.name) to lp.toPlace())
+                    } // a quick-save color overrides the list default for this place only
                 }
             }
             state.saved.forEach { sp ->
                 if (seen.add(sp.id)) {
                     add(
-                        SavedPin(sp.lat, sp.lng, sp.icon ?: "bookmark", 0xFF1A73E8, name = sp.name) to
+                        SavedPin(sp.lat, sp.lng, sp.icon ?: "bookmark", sp.color ?: 0xFF1A73E8, name = sp.name) to
                             kenzo.app.navira.core.model.Place(id = sp.id, name = sp.name, location = sp.location, address = sp.address),
                     )
                 }
@@ -4012,11 +4032,11 @@ private fun MapSurface(
         routePolyline = state.activeRoute?.let { it.drawPolyline ?: it.polyline }.let { p -> remember(p) { if (p == null) emptyList() else kenzo.app.navira.core.nav.RouteSmoothing.roundBends(kenzo.app.navira.core.nav.RouteSmoothing.removeZigzags(kenzo.app.navira.core.nav.RouteSmoothing.straightenCircles(p))) } },
         // A PAUSED drive draws its line in slate (user 2026-09-21): the map should say the
         // guidance is on hold without reading the bar. Traffic spans keep their colors.
-        routeColor = if (state.navPaused) ROUTE_PAUSED_COLOR else routeTrafficColor(state.activeRoute),
+        routeColor = if (state.navPaused) ROUTE_PAUSED_COLOR else kenzo.app.navira.ui.RouteAppearance.routeColor.value ?: routeTrafficColor(state.activeRoute),
         routeDashed = state.travelMode == kenzo.app.navira.core.model.TravelMode.WALK ||
             state.travelMode == kenzo.app.navira.core.model.TravelMode.BICYCLE,
         // Paused: one color end to end, no traffic colors over the lavender.
-        routeTrafficSpans = if (state.navPaused) emptyList() else routeTrafficSpans(state.activeRoute),
+        routeTrafficSpans = if (state.navPaused || kenzo.app.navira.ui.RouteAppearance.routeColor.value != null) emptyList() else routeTrafficSpans(state.activeRoute),
         // The expanded transit row's legs (issue #233) while the chooser owns the map, and the
         // WHOLE guided itinerary during step-by-step transit nav (issue #232) — there the camera
         // frames the CURRENT leg and re-frames as Next/auto-advance moves through the trip.
@@ -4343,139 +4363,6 @@ private fun BoxScope.ClassicDirectionsHost(
     )
 }
 
-/** The picture-in-picture overlay: the turn card across the top and the trip's figures along the
- *  bottom. Split out of MapScreen (2026-09-28): the MapScreen method sits at ART's verifier limit
- *  and two more direct calls in it made the release build fail verification (a VerifyError at
- *  launch on Android 14, a silently dead screen on 16). */
-@Composable
-private fun BoxScope.PipNavOverlay(state: MapUiState, pipUi: Boolean) {
-    if (pipUi && state.navigating && state.maneuverText.isNotEmpty() && kenzo.app.navira.ui.PipTurnCard.on.value) {
-        PipTurnCardOverlay(state)
-    } else if (pipUi && state.navigating && state.maneuverText.isNotEmpty()) {
-        // ONE bar along the bottom, Google's mini map (checked on the 4a 2026-10-02): the turn
-        // glyph in a darker column at the left, the road the turn enters as the headline, and
-        // under it the distance to the turn and the arrival clock. Flush with the window's
-        // edges; the window clips the corners. The arrival clock is formatArrivalClock, which
-        // follows the phone's 12/24-hour setting (Clock24).
-        val next = state.activeRoute?.maneuvers?.getOrNull(state.nav.stepIndex)
-        val roadOnly = next?.let { m -> m.ref?.takeIf { it.isNotBlank() } ?: m.road?.takeIf { it.isNotBlank() } }
-        val secs = state.nav.remainingDuration
-        androidx.compose.material3.Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ) {
-            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                if (next != null) {
-                    Box(
-                        Modifier.fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f))
-                            .padding(horizontal = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(kenzo.app.navira.ui.nav.maneuverIconFor(next), contentDescription = null, modifier = Modifier.size(26.dp))
-                    }
-                }
-                Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                    Text(
-                        roadOnly ?: state.maneuverText,
-                        style = if (roadOnly != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (roadOnly != null) FontWeight.SemiBold else null,
-                        maxLines = if (roadOnly != null) 1 else 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        formatDistance(state.nav.distanceToNextManeuver) + " · " + kenzo.app.navira.ui.formatArrivalClock(secs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** The older picture-in-picture layout, kept as a setting (`PipTurnCard`): a turn card across the
- *  top, the trip's time left and arrival along the bottom. */
-@Composable
-private fun BoxScope.PipTurnCardOverlay(state: MapUiState) {
-        // Google's earlier shape: the turn card's own green with the glyph, the
-        // distance as the headline and the turn text under it, across the top of the window.
-        // The old dark strip put everything on one small line and read as a caption
-        // (user 2026-09-13: hard to parse next to Google's).
-        val next = state.activeRoute?.maneuvers?.getOrNull(state.nav.stepIndex)
-        androidx.compose.material3.Surface(
-            // Flush with the window's edges, no margin or rounding (user 2026-10-03): a rounded card
-            // inset 4 dp wasted the mini window's width; the window clips its own corners.
-            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ) {
-            Row(
-                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (next != null) {
-                    Icon(
-                        kenzo.app.navira.ui.nav.maneuverIconFor(next),
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                }
-                Column {
-                    Text(
-                        formatDistance(state.nav.distanceToNextManeuver),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                    // The road the turn enters, not the whole sentence: "Turn left o..." said
-                    // nothing at the mini map's width; "County Rte E8" does.
-                    val roadOnly = next?.let { m -> m.ref?.takeIf { it.isNotBlank() } ?: m.road?.takeIf { it.isNotBlank() } }
-                    Text(
-                        roadOnly ?: state.maneuverText,
-                        style = if (roadOnly != null) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-                        maxLines = if (roadOnly != null) 1 else 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        // The trip's own figures along the bottom, as Google's mini map shows them (user
-        // 2026-09-25): time left and arrival, the same numbers the nav bar shows. Distance is
-        // left out: at the mini window's width it only ever showed as a trailing "...".
-        // Same container as the turn card above it, and centered (user 2026-09-28: the gray
-        // strip read as a different kind of thing under the green card). The arrival clock is
-        // formatArrivalClock, which follows the phone's 12/24-hour setting (Clock24).
-        androidx.compose.material3.Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ) {
-            val secs = state.nav.remainingDuration
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    formatDuration(secs),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-                Text(
-                    " · " + kenzo.app.navira.ui.formatArrivalClock(secs),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-            }
-        }
-}
 
 @Composable
 private fun BoxScope.BuildingDebugBadge(overlayDebugState: String) {

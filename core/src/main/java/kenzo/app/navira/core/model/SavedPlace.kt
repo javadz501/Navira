@@ -15,6 +15,8 @@ data class SavedPlace(
     // The place's own map icon (issue #629), same keys as PlaceList.icon ("emoji:X" or a glyph
     // key); null draws the default. Defaulted, so older payloads decode.
     val icon: String? = null,
+    /** Per-place marker color; null inherits the containing list color or the default blue. */
+    val color: Long? = null,
     /** Shown on the search page (issue #622 follow-up); unpinned ones live in the Saved sheet. */
     val pinned: Boolean = false,
     /** A label on a point, not a listing: a contact's address under the contact's name. Opening it

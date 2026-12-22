@@ -3582,7 +3582,11 @@ fun NaviraMapView(
                     // camera state just set, so the two cannot disagree by a frame. Same look:
                     // rotated by the bearing relative to the camera, squashed by the tilt.
                     val scr = cam.projection.toScreenLocation(MLLatLng(pt.lat, pt.lng))
-                    showPuckOverlay(style, scr.x, scr.y, navPuck.displayBearing - camState[2], navTiltEase[0])
+                    if (kenzo.app.navira.ui.PuckStyle.shape.value == kenzo.app.navira.ui.PuckStyle.SHAPE_ARROW) {
+                        dropPuckOverlay()
+                    } else {
+                        showPuckOverlay(style, scr.x, scr.y, navPuck.displayBearing - camState[2], navTiltEase[0])
+                    }
                     // Where the arrow sits on screen, for the road label pinned under it (issue
                     // #288). Reported only while FOLLOWING (the camera parks the arrow, so this
                     // fires on the rare real move) and from the same projection the overlay uses,
@@ -3666,7 +3670,11 @@ fun NaviraMapView(
                             idleFrames = 0
                         } else {
                             val scr = cam.projection.toScreenLocation(MLLatLng(pt.lat, pt.lng))
-                            showPuckOverlay(style, scr.x, scr.y, navPuck.displayBearing - live.bearing, live.tilt)
+                            if (kenzo.app.navira.ui.PuckStyle.shape.value == kenzo.app.navira.ui.PuckStyle.SHAPE_ARROW) {
+                                dropPuckOverlay()
+                            } else {
+                                showPuckOverlay(style, scr.x, scr.y, navPuck.displayBearing - live.bearing, live.tilt)
+                            }
                         }
                     } else dropPuckOverlay()
                 }
@@ -3950,7 +3958,12 @@ fun NaviraMapView(
                     val scr = cam.projection.toScreenLocation(MLLatLng(raw.lat, raw.lng))
                     val brg = (navPuck.rawBearing?.toDouble() ?: live.bearing)
                     val moved = kotlin.math.abs(scr.x - lastPuckScreen[0]) > 0.5f || kotlin.math.abs(scr.y - lastPuckScreen[1]) > 0.5f
-                    showPuckOverlay(style, scr.x, scr.y, brg - live.bearing, live.tilt)
+                    if (kenzo.app.navira.ui.PuckStyle.shape.value == kenzo.app.navira.ui.PuckStyle.SHAPE_ARROW) {
+                        dropPuckOverlay()
+                        writeMe(style, raw, brg.toFloat())
+                    } else {
+                        showPuckOverlay(style, scr.x, scr.y, brg - live.bearing, live.tilt)
+                    }
                     lastPuckScreen[0] = scr.x; lastPuckScreen[1] = scr.y
                     if (moved) idleFrames = 0 else idleFrames++
                 } else {
@@ -5212,7 +5225,7 @@ fun NaviraMapView(
         // (issue #344), so a size/color change reloads to re-register it.
         // The offline basemap rides the key: entering or leaving an installed region reloads the
         // style with its tile source pointed at the local archive (or back at OpenFreeMap).
-        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${kenzo.app.navira.ui.MapColors.current()}|sat=$satelliteOn|puck=${kenzo.app.navira.ui.PuckStyle.key()}|hn=${kenzo.app.navira.ui.HouseNumbers.level.value}|names=${kenzo.app.navira.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}"
+        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${kenzo.app.navira.ui.MapColors.current()}|sat=$satelliteOn|puck=${kenzo.app.navira.ui.PuckStyle.key()}|turn=${kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value}|hn=${kenzo.app.navira.ui.HouseNumbers.level.value}|names=${kenzo.app.navira.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}
         if (appliedStyleKey != styleKey) {
             appliedStyleKey = styleKey
             // An installed offline basemap wins over every style source: the remote Liberty URL
@@ -7733,11 +7746,15 @@ private fun turnArrowHeadSize(): Expression {
     return Expression.interpolate(Expression.linear(), Expression.zoom(), *stops)
 }
 
-private fun ensureTurnArrows(style: Style, arrows: List<kenzo.app.navira.core.nav.TurnArrowGeometry.Arrow>) {
+private fun ensureTurnArrows(
+    style: Style,
+    arrows: List<kenzo.app.navira.core.nav.TurnArrowGeometry.Arrow>,
+    arrowColor: String = kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value,
+) {
     if (style.getSource(TURN_ARROW_SRC) == null) {
         if (arrows.isEmpty()) return
         style.addSource(GeoJsonSource(TURN_ARROW_SRC))
-        if (style.getImage(TURN_ARROW_HEAD_IMG) == null) style.addImage(TURN_ARROW_HEAD_IMG, turnArrowHeadBitmap(edge = false))
+        if (style.getImage(TURN_ARROW_HEAD_IMG) == null) style.addImage(TURN_ARROW_HEAD_IMG, turnArrowHeadBitmap(edge = false, fillColor = arrowColor))
         if (style.getImage(TURN_ARROW_HEAD_CASING_IMG) == null) style.addImage(TURN_ARROW_HEAD_CASING_IMG, turnArrowHeadBitmap(edge = true))
     }
     // Seated directly above the topmost route piece, below the labels, and seated AGAIN when a
@@ -7757,7 +7774,7 @@ private fun ensureTurnArrows(style: Style, arrows: List<kenzo.app.navira.core.na
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         ).apply { minZoom = 14f }
         val body = LineLayer(TURN_ARROW_LAYER, TURN_ARROW_SRC).withProperties(
-            PropertyFactory.lineColor("#FFFFFF"), PropertyFactory.lineWidth(turnArrowBodyWidth()),
+            PropertyFactory.lineColor(arrowColor), PropertyFactory.lineWidth(turnArrowBodyWidth()),
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         ).apply { minZoom = 14f }
         val padDp = TURN_ARROW_HEAD_PAD_DP + turnArrowHeadEdgeDp()
@@ -7805,7 +7822,7 @@ private fun turnArrowHeadEdgeDp(): Float =
  * the white shaft, false the white triangle drawn over it. Built in dp with the screen's density
  * set on the bitmap, so the head keeps its size against the shaft on every screen.
  */
-private fun turnArrowHeadBitmap(edge: Boolean): Bitmap {
+private fun turnArrowHeadBitmap(edge: Boolean, fillColor: String = "#FFFFFF"): Bitmap {
     val dm = android.content.res.Resources.getSystem().displayMetrics
     val d = dm.density
     val e = turnArrowHeadEdgeDp()
@@ -7826,7 +7843,7 @@ private fun turnArrowHeadBitmap(edge: Boolean): Bitmap {
         if (edge) {
             color = android.graphics.Color.parseColor(TURN_ARROW_EDGE); style = Paint.Style.FILL_AND_STROKE
             strokeWidth = 2 * e * d; strokeJoin = Paint.Join.ROUND
-        } else { color = 0xFFFFFFFF.toInt(); style = Paint.Style.FILL }
+        } else { color = android.graphics.Color.parseColor(fillColor); style = Paint.Style.FILL }
     })
     return bmp
 }

@@ -53,6 +53,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape as DpadShape
 internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("vela_settings", android.content.Context.MODE_PRIVATE) }
+    var showRouteColorPicker by remember { mutableStateOf(false) }
+    var showTurnArrowColorPicker by remember { mutableStateOf(false) }
     SettingsScaffold(stringResource(R.string.settings_navigation), onBack) { topRow ->
         Spacer(Modifier.height(4.dp))
         var keepAwake by remember { mutableStateOf(prefs.getBoolean("keep_screen_on_nav", true)) }
@@ -175,13 +177,6 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         ZoomKeyRows()
         GroupDivider()
         ToggleRow(
-            label = stringResource(R.string.settings_pip_turn_card),
-            checked = kenzo.app.navira.ui.PipTurnCard.on.value,
-            onCheckedChange = { kenzo.app.navira.ui.PipTurnCard.set(context, it) },
-            hint = stringResource(R.string.settings_pip_turn_card_hint),
-        )
-        GroupDivider()
-        ToggleRow(
             label = stringResource(R.string.settings_faster_auto),
             checked = kenzo.app.navira.ui.FasterRouteAuto.accept.value,
             onCheckedChange = { kenzo.app.navira.ui.FasterRouteAuto.set(context, it) },
@@ -219,6 +214,20 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             )
         }
         Hint(stringResource(R.string.settings_road_label_hint))
+        GroupDivider()
+        Text(stringResource(R.string.settings_route_line_appearance), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
+        SelectableRow(
+            label = stringResource(R.string.settings_route_line_color) + " · " + (kenzo.app.navira.ui.RouteAppearance.routeColor.value ?: kenzo.app.navira.ui.RouteAppearance.DEFAULT_ROUTE_COLOR),
+            selected = false,
+            onClick = { showRouteColorPicker = true },
+        )
+        GroupDivider()
+        SelectableRow(
+            label = stringResource(R.string.settings_turn_arrow_color) + " · " + kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value,
+            selected = false,
+            onClick = { showTurnArrowColorPicker = true },
+        )
 
         // Arrow size + colors (issue #344): bigger targets for aging eyes, and a white disc so
         // the puck does not blend into the blue route line.
@@ -458,5 +467,23 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         LiveRechecksGroup(vm)
         Spacer(Modifier.height(24.dp))
+    }
+    if (showRouteColorPicker) {
+        kenzo.app.navira.ui.ColorPickerDialog(
+            title = stringResource(R.string.settings_route_line_color),
+            initialColor = kenzo.app.navira.ui.RouteAppearance.routeColor.value ?: kenzo.app.navira.ui.RouteAppearance.DEFAULT_ROUTE_COLOR,
+            onSave = { kenzo.app.navira.ui.RouteAppearance.setRouteColor(context, it); showRouteColorPicker = false },
+            onReset = { kenzo.app.navira.ui.RouteAppearance.resetRouteColor(context); showRouteColorPicker = false },
+            onDismiss = { showRouteColorPicker = false },
+        )
+    }
+    if (showTurnArrowColorPicker) {
+        kenzo.app.navira.ui.ColorPickerDialog(
+            title = stringResource(R.string.settings_turn_arrow_color),
+            initialColor = kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value,
+            onSave = { kenzo.app.navira.ui.RouteAppearance.setTurnArrowColor(context, it); showTurnArrowColorPicker = false },
+            onReset = { kenzo.app.navira.ui.RouteAppearance.resetTurnArrowColor(context); showTurnArrowColorPicker = false },
+            onDismiss = { showTurnArrowColorPicker = false },
+        )
     }
 }

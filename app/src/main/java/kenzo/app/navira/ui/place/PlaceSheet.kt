@@ -315,6 +315,7 @@ fun PlaceSheet(
     onSetNote: (String?) -> Unit = {},
     // Issue #629: the saved place's own map icon; shown only once it is saved somewhere.
     onChooseIcon: () -> Unit = {},
+    onChooseColor: () -> Unit = {},
     onExpandedChange: (Boolean) -> Unit = {},
     // Bumped by MapScreen when the user grabs the map — the sheet glides down to its minimized
     // card so the map is unobstructed (Google's behavior). 0 = never.
@@ -1104,12 +1105,15 @@ fun PlaceSheet(
                         // A drawn or imported line/area: it can be deleted from its list here.
                         if (place.id.startsWith("shape:")) item(stringResource(R.string.draw_edit)) { saveMenu = false; kenzo.app.navira.ui.ShapeActions.edit?.invoke() }
                         if (place.id.startsWith("shape:")) item(stringResource(R.string.draw_delete)) { saveMenu = false; kenzo.app.navira.ui.ShapeActions.delete?.invoke() }
+                        if (!isParking) {
+                            if (isSaved || inAnyList) item(stringResource(R.string.mapscreen_menu_rename)) { saveMenu = false; showSavedRename = true }
+                            if (isSaved || inAnyList) item(stringResource(R.string.place_choose_icon)) { saveMenu = false; onChooseIcon() }
+                            if (isSaved) item(stringResource(R.string.place_icon_color)) { saveMenu = false; onChooseColor() }
+                        }
                         item(stringResource(if (isSaved) R.string.place_saved else R.string.place_save)) { saveMenu = false; onToggleSave() }
                         if (!isParking) {
                             item(stringResource(R.string.place_save_to_list)) { saveMenu = false; showListChooser = true }
                             if (inAnyList) item(stringResource(R.string.place_edit_note)) { saveMenu = false; showNoteEditor = true }
-                            if (inAnyList || isSaved) item(stringResource(R.string.place_choose_icon)) { saveMenu = false; onChooseIcon() }
-                            if (isSaved || inAnyList) item(stringResource(R.string.mapscreen_menu_rename)) { saveMenu = false; showSavedRename = true }
                         }
                         item(stringResource(R.string.place_set_as_home)) { saveMenu = false; onSetShortcut(ShortcutKind.HOME) }
                         item(stringResource(R.string.place_set_as_work)) { saveMenu = false; onSetShortcut(ShortcutKind.WORK) }

@@ -5932,6 +5932,15 @@ class MapViewModel @Inject constructor(
         _state.update { it.copy(lists = lists, saved = savedStore.saved()) }
     }
 
+    /** Sets/clears the quick-saved place's own marker color without changing other places. */
+    fun setPlaceColor(place: Place, color: Long?) {
+        savedStore.setColor(place.id, color)
+        _state.update { it.copy(saved = savedStore.saved()) }
+    }
+
+    /** The quick-saved place's own marker color, if one was selected. */
+    fun placeColor(place: Place): Long? = _state.value.saved.firstOrNull { it.id == place.id }?.color
+
     /** The icon the place has now: its own, if it has one (issue #629). */
     fun placeIcon(place: Place): String? =
         _state.value.lists.asSequence().flatMap { it.places.asSequence() }.firstOrNull { it.matches(place.id, place.featureId) }?.icon

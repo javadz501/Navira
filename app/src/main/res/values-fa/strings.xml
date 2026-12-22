@@ -339,8 +339,6 @@
     <string name="settings_pause_in_bar_hint_buttons">با فعال بودن ترجیح دکمه‌ها، مکث و فهرست گام‌ها کنار هم قرار می‌گیرند و اطلاعات سفر کوچک‌تر می‌شوند.</string>
     <string name="settings_photos_on_tap">دریافت عکس‌ها فقط با لمس</string>
     <string name="settings_photos_on_tap_hint">به‌جای بارگیری خودکار عکس‌ها، دکمه نمایش عکس‌ها نشان داده می‌شود.</string>
-    <string name="settings_pip_turn_card">کارت گردش در نقشه شناور</string>
-    <string name="settings_pip_turn_card_hint">هنگام مسیریابی در حالت تصویر در تصویر، گردش بعدی را بالای صفحه و زمان باقی‌مانده را پایین آن نشان می‌دهد.</string>
     <string name="settings_prefer_buttons">ترجیح دکمه به کشیدن</string>
     <string name="settings_prefer_buttons_hint">برای کارهایی که حرکت لمسی هم دارند دکمه نگه می‌دارد. در تلفن‌های بدون صفحه لمسی همیشه فعال است.</string>
     <string name="settings_privacy">حریم خصوصی</string>
@@ -371,6 +369,13 @@
     <string name="settings_road_label">نام خیابان فعلی</string>
     <string name="settings_road_label_bar">بالای نوار پایین</string>
     <string name="settings_road_label_hint">نام خیابانی را که هنگام رانندگی در آن هستید، تعیین می‌کند کجا نمایش داده شود.</string>
+    <string name="settings_route_line_appearance">ظاهر خط مسیر</string>
+    <string name="settings_route_line_color">رنگ خط مسیر</string>
+    <string name="settings_turn_arrow_color">رنگ فلش گردش</string>
+    <string name="place_icon_color">رنگ نماد</string>
+    <string name="place_icon_color_title">رنگ نماد نقشه برای %1$s</string>
+    <string name="color_picker_hex">رنگ HEX (شش رقم)</string>
+    <string name="color_picker_reset">بازنشانی</string>
     <string name="settings_road_label_inbar">داخل نوار پایین</string>
     <string name="settings_road_label_off">خاموش</string>
     <string name="settings_road_label_puck">زیر نشانگر</string>

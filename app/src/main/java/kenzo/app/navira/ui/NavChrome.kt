@@ -110,26 +110,6 @@ object PuckStyle {
 /** "Prefer buttons over swipes": keeps a discrete button wherever a gesture has one (today: the
  *  step-list button on the nav bar beside the swipe-up handle). Off by default; keypad-first
  *  devices behave as if it were on. */
-/**
- * The picture-in-picture layout (user 2026-10-02). On (the default): the turn card across the top
- * with the time left along the bottom, which says more. Off: one bar along the bottom, Google's
- * mini map. The user tried Google's as the default the same day and went back.
- */
-object PipTurnCard {
-    val on = mutableStateOf(true)
-
-    fun init(context: Context) {
-        on.value = prefs(context).getBoolean(KEY, true)
-    }
-
-    fun set(context: Context, value: Boolean) {
-        on.value = value
-        prefs(context).edit().putBoolean(KEY, value).apply()
-    }
-
-    private fun prefs(c: Context) = c.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
-    private const val KEY = "pip_turn_card"
-}
 
 object PreferButtons {
     val on = mutableStateOf(false)
