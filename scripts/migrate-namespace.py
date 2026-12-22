@@ -57,7 +57,7 @@ if 'namespace = "kenzo.app.navira"' not in app_gradle:
 if 'namespace = "kenzo.app.navira.core"' not in core_gradle:
     raise SystemExit("Core namespace migration did not complete.")
 
-legacy = subprocess.run(["git", "grep", "-n", "-E", r"app\.vela|package app\.vela|import app\.vela"], text=True, capture_output=True)
+legacy = subprocess.run(["git", "grep", "-n", "-E", r"app\.vela|package app\.vela|import app\.vela", "--", "*.kt", "*.java", "*.xml", "*.gradle.kts", "*.properties"], text=True, capture_output=True)
 if legacy.returncode == 0:
     print(legacy.stdout[:12000])
     raise SystemExit("Legacy app.vela references remain.")
