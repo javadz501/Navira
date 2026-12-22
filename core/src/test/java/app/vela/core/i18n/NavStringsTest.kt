@@ -170,6 +170,7 @@ class NavStringsTest {
             for (fragment in englishFragments) assertFalse("Unexpected '$fragment' in: $prompt", prompt.contains(fragment))
         }
         assertEquals("Main St", FaNavStrings.expandForSpeech("Main St"))
+        assertEquals("در جست‌وجوی مسیر جدید.", FaNavStrings.expandForSpeech("در جست‌وجوی مسیر جدید"))
     }
 
     @Test
