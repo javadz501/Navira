@@ -1,4 +1,5 @@
 name: CI
+# Keep Navira release verification on the development branch.
 # Navira fork: Persian and English preview channel.
 # Adaptive launcher and notification artwork are validated in the release build.
 # Explicit release-trigger commit; no build behavior changed.
