@@ -1,30 +1,31 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable-nodpi/navira_logo.webp" width="144" alt="Navira app logo">
+<img src="app/src/main/res/drawable-nodpi/navira_logo.webp" width="144" alt="لوگوی برنامه ناویرا">
 
 # Navira
 
-**Open-data maps and flexible navigation for Android.**
+**نقشه‌های مبتنی بر داده‌های آزاد و مسیریابی انعطاف‌پذیر برای اندروید**
 
-Navira combines OpenStreetMap-based maps, downloadable offline data, on-device voice guidance and optional Google services. It works without Google Play Services or the Google Maps SDK.
+ناویرا با استفاده از نقشه‌های مبتنی بر OpenStreetMap، داده‌های آفلاین قابل دانلود و راهنمای صوتی روی دستگاه، تجربه‌ای منعطف از مسیریابی ارائه می‌دهد. استفاده از سرویس‌های گوگل اختیاری است و برنامه برای عملکرد اصلی خود به Google Play Services یا Google Maps SDK نیاز ندارد.
 
 </div>
 
-## Navira vs. Google Maps, CoMaps and Neshan
+## مقایسه ناویرا با Google Maps، CoMaps و نشان
 
-| Category | **Navira** | **Google Maps** | **CoMaps** | **Neshan (نشان)** |
+| معیار | **Navira** | **Google Maps** | **CoMaps** | **نشان (Neshan)** |
 | --- | --- | --- | --- | --- |
-| Main strength | Flexible data sources, optional Google integration and offline navigation | Global place search, business information, Street View and traffic | Privacy-focused, community-driven offline maps | Iran-focused maps, Persian navigation and local driving information |
-| Map data | OpenStreetMap-based, with other open datasets and optional Google places | Google's map and place ecosystem | Primarily OpenStreetMap and community data | OpenStreetMap-based with Neshan services |
-| Google dependency | No Google Play Services required; Google features are optional | Google ecosystem | No Google dependency for core use | Independent service ecosystem |
-| Offline use | Downloadable maps, places, addresses and routing data | Downloaded areas; limited features without connectivity | Offline-first maps, search and navigation | Downloadable offline maps |
-| Live traffic | Available through optional Google integration | Extensive global traffic coverage | Not a primary focus | Strong Iran-focused traffic coverage |
-| Voice navigation | On-device Piper neural voice and configurable guidance | Mature voice and lane guidance | Offline voice guidance | Persian voice guidance |
-| Road alerts | Configurable alerts for mapped cameras, speed humps and other road features | Traffic and incident alerts | Map-data-based road information | Local alerts for cameras, police checkpoints and speed bumps |
+| نقطه قوت اصلی | منابع داده قابل انتخاب، اتصال اختیاری به گوگل و مسیریابی آفلاین | جست‌وجوی جهانی مکان‌ها، اطلاعات کسب‌وکارها، Street View و ترافیک | حریم خصوصی، مشارکت جامعه و نقشه‌های آفلاین | نقشه و مسیریابی متمرکز بر ایران، راهنمای فارسی و اطلاعات جاده‌ای محلی |
+| منابع نقشه | مبتنی بر OpenStreetMap، داده‌های آزاد دیگر و امکان استفاده از مکان‌های گوگل | اکوسیستم نقشه و مکان‌یابی گوگل | عمدتاً OpenStreetMap و داده‌های مشارکتی | مبتنی بر OpenStreetMap همراه با سرویس‌های اختصاصی نشان |
+| وابستگی به گوگل | بدون نیاز به Google Play Services؛ قابلیت‌های گوگل اختیاری هستند | متکی بر اکوسیستم گوگل | برای قابلیت‌های اصلی به گوگل وابسته نیست | مبتنی بر اکوسیستم سرویس‌های مستقل |
+| قابلیت آفلاین | دانلود نقشه، مکان‌ها، نشانی‌ها و داده‌های مسیریابی | نقشه‌های دانلودشده با محدودیت قابلیت‌ها بدون اینترنت | طراحی‌شده با اولویت استفاده آفلاین، جست‌وجو و مسیریابی | امکان دانلود نقشه برای استفاده آفلاین |
+| ترافیک زنده | با فعال‌سازی اتصال اختیاری به گوگل | پوشش گسترده ترافیک زنده در سطح جهان | از اهداف اصلی برنامه نیست | پوشش و تمرکز قوی بر ترافیک جاده‌ای ایران |
+| راهنمای صوتی | صدای عصبی Piper روی دستگاه و راهنمایی قابل تنظیم | راهنمای صوتی و هدایت بین خطوط با بلوغ بالا | راهنمای صوتی آفلاین | راهنمای صوتی فارسی |
+| هشدارهای جاده‌ای | هشدار قابل تنظیم دوربین‌های ثبت تخلف، سرعت‌گیرها و سایر عوارض ثبت‌شده | هشدارهای ترافیکی و حوادث | اطلاعات جاده‌ای مبتنی بر داده‌های نقشه | هشدارهای محلی دوربین، پلیس و سرعت‌گیر |
 
-### The short version
+### جمع‌بندی
 
-Navira is for users who want control over map sources and Google connectivity, downloadable routing data, and configurable on-device navigation. Google Maps is stronger in global business data, Street View and traffic. CoMaps prioritizes privacy and offline simplicity. Neshan is particularly suited to Iran-focused navigation and local traffic information.
+ناویرا برای کسانی مناسب است که می‌خواهند منبع نقشه و میزان وابستگی به سرویس‌های گوگل را خودشان انتخاب کنند، داده‌های مسیریابی را دانلود کنند و از راهنمای صوتی روی دستگاه بهره ببرند.
 
-*Features and coverage vary by region and may change. Navira's Google-free mode does not provide Google's live traffic, reviews, photos or Street View.*
+**Google Maps** در گستردگی اطلاعات کسب‌وکارها، Street View و ترافیک جهانی برتری دارد. **CoMaps** انتخاب مناسب‌تری برای اولویت‌دادن به حریم خصوصی و استفاده آفلاین است. **نشان** نیز با تمرکز بر ایران، ترافیک محلی و راهنمای صوتی فارسی، برای نیازهای رانندگی در ایران گزینه‌ای قدرتمند است.
 
+*قابلیت‌ها و پوشش هر برنامه ممکن است بر اساس منطقه و نسخه تغییر کند. در حالت بدون گوگل ناویرا، ترافیک زنده، نظرات، تصاویر و Street View گوگل در دسترس نیستند.*
