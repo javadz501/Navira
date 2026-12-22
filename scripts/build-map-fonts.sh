@@ -60,6 +60,11 @@ fonttools varLib.instancer "$TTF" wght=400 slnt=-10 $AX -o flex-italic.ttf
 rm -rf flex
 node "$HERE/flex_glyphs.js" flex
 python3 "$HERE/composite_glyphs.py" flex fonts_mid fonts_out
-(cd fonts_out && zip -qr "$WORK/map-fonts.zip" "Noto Sans Regular" "Noto Sans Bold" "Noto Sans Italic")
+
+# 5. Vazirmatn Bold for Persian navigation callouts. It has its own font stack, so only
+#    the navigation label layers that request it change; every other map label stays untouched.
+node "$HERE/build-vazirmatn-glyphs.js" "$HERE/../app/src/main/res/font/vazirmatn_bold.ttf" fonts_out
+
+(cd fonts_out && zip -qr "$WORK/map-fonts.zip" "Noto Sans Regular" "Noto Sans Bold" "Noto Sans Italic" "Vazirmatn Bold")
 echo "Built $WORK/map-fonts.zip"
 echo "Publish: gh release create map-fonts $WORK/map-fonts.zip --prerelease --title 'Map font glyphs (infrastructure)' --notes 'Roboto-over-Noto glyph PBFs for the basemap; served via GitHub Pages by fdroid-repo.yml. Do not delete.'"
