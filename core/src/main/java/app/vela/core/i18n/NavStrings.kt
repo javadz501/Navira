@@ -547,7 +547,8 @@ object FaNavStrings : NavStrings by EnNavStrings {
 
         // Give every spoken prompt an explicit terminal contour. Piper in particular can sound clipped
         // when a short imperative is submitted without terminal punctuation.
-        if (spoken.isNotEmpty() && spoken.last() !in setOf('.', '!', '?', '؟', '؛', '…')) {
+        val containsPersianText = spoken.any { it in '\u0600'..'\u06FF' }
+        if (containsPersianText && spoken.isNotEmpty() && spoken.last() !in setOf('.', '!', '?', '؟', '؛', '…')) {
             spoken += "."
         }
         return spoken
