@@ -16,11 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: Cut a nightly even if main has not moved since the last one
-        type: boolean
-        default: false
-      publish_stable:
-        description: Publish a stable Navira release from the Navira branch
+        description: Force a release if main has not moved (nightly on main, stable on Navira)
         type: boolean
         default: false
   push:
@@ -257,7 +253,7 @@ jobs:
         # Stable publication is deliberately opt-in: only a commit marked [stable] can publish.
         if: >-
           (github.event_name == 'push' && github.ref == 'refs/heads/Navira' && contains(github.event.head_commit.message, '[stable]')) ||
-          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/Navira' && inputs.publish_stable)
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/Navira' && inputs.force)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -285,7 +281,7 @@ jobs:
       - name: Verify Navira stable release
         if: >-
           (github.event_name == 'push' && github.ref == 'refs/heads/Navira' && contains(github.event.head_commit.message, '[stable]')) ||
-          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/Navira' && inputs.publish_stable)
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/Navira' && inputs.force)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
