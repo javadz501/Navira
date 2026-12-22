@@ -43,7 +43,7 @@ fun ColorPickerDialog(title: String, initialColor: String, onSave: (String) -> U
         onDismissRequest = onDismiss,
         title = title,
         confirmText = stringResource(R.string.list_save),
-        onConfirm = { onSave("#$hex") },
+        onConfirm = { if (valid) onSave("#$hex") },
         dismissText = stringResource(R.string.list_cancel),
         onDismiss = onDismiss,
     ) {
