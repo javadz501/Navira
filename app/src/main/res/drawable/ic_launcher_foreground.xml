@@ -4,6 +4,7 @@
     android:insetTop="21dp"
     android:insetRight="21dp"
     android:insetBottom="21dp">
+    <!-- Preserve the complete source artwork inside Android's adaptive-icon safe zone. -->
     <bitmap
         android:src="@drawable/navira_logo"
         android:gravity="fill" />
