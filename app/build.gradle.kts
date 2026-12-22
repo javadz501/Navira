@@ -14,6 +14,8 @@ plugins {
 android.testOptions.unitTests.isReturnDefaultValues = true
 
 dependencies {
+    // Optional settings-resolution API; location fixes still come from AOSP LocationManager.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     testImplementation(libs.junit) // app-module unit tests (SearchGatesTest, DiagScrubTest)
     // Android's org.json is a STUB on the unit-test classpath: every method throws "not mocked",
     // so code that parses JSON (the delta patch header) cannot be tested without a real one.
