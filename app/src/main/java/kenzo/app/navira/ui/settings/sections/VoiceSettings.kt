@@ -199,23 +199,28 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
             val volPrefs = androidx.compose.ui.platform.LocalContext.current
                 .getSharedPreferences("vela_settings", android.content.Context.MODE_PRIVATE)
             var voiceVol by remember { mutableStateOf(volPrefs.getFloat("voice_volume", 1.0f)) }
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    0.6f to stringResource(R.string.settings_voice_volume_softer),
-                    1.0f to stringResource(R.string.settings_voice_volume_normal),
-                    1.6f to stringResource(R.string.settings_voice_volume_louder),
-                    2.2f to stringResource(R.string.settings_voice_volume_loudest),
-                ).forEach { (v, label) ->
-                    FilterChip(
-                        selected = voiceVol == v,
-                        onClick = { voiceVol = v; vm.setVoiceVolume(v) },
-                        label = { Text(label) },
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        modifier = Modifier.dpadHighlight(androidx.compose.foundation.shape.CircleShape),
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.settings_voice_volume_normal),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "${(voiceVol * 100).toInt()}%",
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
+            androidx.compose.material3.Slider(
+                value = voiceVol.coerceIn(0.2f, 3.0f),
+                onValueChange = { voiceVol = it },
+                onValueChangeFinished = { vm.setVoiceVolume(voiceVol) },
+                valueRange = 0.2f..3.0f,
+                steps = 55,
+                modifier = Modifier.padding(horizontal = 16.dp).dpadHighlight(),
+            )
             Hint(stringResource(R.string.settings_voice_volume_hint))
             }
         }
