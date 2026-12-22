@@ -5225,7 +5225,7 @@ fun NaviraMapView(
         // (issue #344), so a size/color change reloads to re-register it.
         // The offline basemap rides the key: entering or leaving an installed region reloads the
         // style with its tile source pointed at the local archive (or back at OpenFreeMap).
-        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${kenzo.app.navira.ui.MapColors.current()}|sat=$satelliteOn|puck=${kenzo.app.navira.ui.PuckStyle.key()}|turn=${kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value}|hn=${kenzo.app.navira.ui.HouseNumbers.level.value}|names=${kenzo.app.navira.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}
+        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${kenzo.app.navira.ui.MapColors.current()}|sat=$satelliteOn|puck=${kenzo.app.navira.ui.PuckStyle.key()}|turn=${kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value}|hn=${kenzo.app.navira.ui.HouseNumbers.level.value}|names=${kenzo.app.navira.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}"
         if (appliedStyleKey != styleKey) {
             appliedStyleKey = styleKey
             // An installed offline basemap wins over every style source: the remote Liberty URL
