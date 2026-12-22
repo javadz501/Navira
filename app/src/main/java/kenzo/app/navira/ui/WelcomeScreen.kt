@@ -408,7 +408,7 @@ private fun NaviraMark(size: androidx.compose.ui.unit.Dp) {
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground),
+            painter = androidx.compose.ui.res.painterResource(R.drawable.navira_welcome_mark),
             contentDescription = null,
             modifier = Modifier.requiredSize(size * 1.5f),
         )
