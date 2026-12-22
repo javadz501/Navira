@@ -24,8 +24,8 @@ object ZoomKeys {
     @Volatile var mapShowing = true
 
     fun init(context: Context) {
-        zoomIn.intValue = prefs(context).getInt(KEY_IN, 0)
-        zoomOut.intValue = prefs(context).getInt(KEY_OUT, 0)
+        zoomIn.intValue = prefs(context).getInt(KEY_IN, KeyEvent.KEYCODE_VOLUME_UP)
+        zoomOut.intValue = prefs(context).getInt(KEY_OUT, KeyEvent.KEYCODE_VOLUME_DOWN)
     }
 
     fun set(context: Context, zoomInKey: Boolean, keyCode: Int) {
