@@ -1372,10 +1372,13 @@ fun NaviraMapView(
         if (puckOverlayOn.value) puckOverlayOn.value = false
         lastPuckScreen[0] = Float.NaN
         lastPuckScreen[1] = Float.NaN
-        if (puckOverlayHidLayer[0]) {
-            puckOverlayHidLayer[0] = false
-            puckOverlayOwnsArrow = false
-            lastMeLayerKey = null // applyData re-derives the symbol puck's visibility on its next pass
+        // A style reload resets the layer-hidden flag while the ownership flag can still be set.
+        // Clear both together; otherwise applyData keeps hiding the geographic puck indefinitely.
+        val ownedArrow = puckOverlayHidLayer[0] || puckOverlayOwnsArrow
+        puckOverlayHidLayer[0] = false
+        puckOverlayOwnsArrow = false
+        if (ownedArrow) {
+            lastMeLayerKey = null
             styleRef?.let { st ->
                 // The source was not fed while the overlay drew (see the ticker), so put the symbol
                 // where the arrow last was before showing it.
