@@ -214,11 +214,11 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                 )
             }
             androidx.compose.material3.Slider(
-                value = voiceVol.coerceIn(0.2f, 3.0f),
+                value = voiceVol.coerceIn(0.0f, 1.0f),
                 onValueChange = { voiceVol = it },
                 onValueChangeFinished = { vm.setVoiceVolume(voiceVol) },
-                valueRange = 0.2f..3.0f,
-                steps = 55,
+                valueRange = 0.0f..1.0f,
+                steps = 99,
                 modifier = Modifier.padding(horizontal = 16.dp).dpadHighlight(),
             )
             Hint(stringResource(R.string.settings_voice_volume_hint))
