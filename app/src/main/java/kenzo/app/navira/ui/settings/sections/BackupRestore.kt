@@ -177,13 +177,17 @@ private object NaviraBackup {
             } ?: error("Cannot read the selected backup")
             validateAndExtract(archive, extracted)
 
-            val offlineRoot = StorageLocation.root(context)
+            val offlineRoot = withContext(Dispatchers.Main) {
+                val target = backupStorageTarget(extracted) ?: StorageLocation.mode.value
+                StorageLocation.rootFor(context, target) ?: context.filesDir
+            }
             StorageLocation.FOLDERS.forEach { copyTree(File(extracted, "offline/$it"), File(offlineRoot, it)) }
             copyTree(File(extracted, "voices/piper"), kenzo.app.navira.core.voice.NaviraPiper.rootDir(context))
 
             val mapDb = File(extracted, "maplibre/offline.db")
             if (mapDb.isFile) mergeMapDatabase(context, mapDb.absolutePath)
             restorePreferences(context, extracted)
+            withContext(Dispatchers.Main) { StorageLocation.init(context) }
         } finally {
             work.deleteRecursively()
         }
@@ -267,6 +271,15 @@ private object NaviraBackup {
             file.copyTo(target, overwrite = true)
             require(target.length() == file.length()) { "Could not restore " + file.name }
         }
+    }
+
+    private fun backupStorageTarget(root: File): String? {
+        val settings = File(root, "prefs/vela_settings.json")
+        if (!settings.isFile) return null
+        val values = JSONObject(settings.readText(Charsets.UTF_8)).optJSONObject("preferences") ?: return null
+        val item = values.optJSONObject("offline_storage") ?: return null
+        if (item.optString("type") != "string") return null
+        return if (item.optString("value") == StorageLocation.SD) StorageLocation.SD else StorageLocation.INTERNAL
     }
 
     private fun encodePreferences(context: Context, name: String): String {
