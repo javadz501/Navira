@@ -1676,12 +1676,13 @@ fun MapScreen(
                     else Icon(Sym.ZoomOutMap, contentDescription = stringResource(R.string.nav_overview))
                 }
                 kenzo.app.navira.ui.nav.NavFab(
-                    onClick = vm::toggleNavPause,
+                    onClick = vm::toggleVoice,
                     modifier = Modifier.dpadHighlight(CircleShape),
                 ) {
-                    Icon(
-                        if (state.navPaused) Sym.PlayArrow else Sym.Pause,
-                        contentDescription = stringResource(if (state.navPaused) R.string.nav_resume else R.string.nav_pause),
+                    Text(
+                        if (state.voiceMuted) "🗣️" else "🔇",
+                        style = MaterialTheme.typography.titleLarge,
+                        contentDescription = null,
                     )
                 }
                 kenzo.app.navira.ui.nav.NavFab(
@@ -6771,7 +6772,7 @@ internal val navFabTopPx = androidx.compose.runtime.mutableIntStateOf(0)
 private fun RoadPillText(name: String) {
     val text = remember(name) { kenzo.app.navira.core.util.RoadNameShort.shorten(name) }
     val scale = remember(text) { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    val style = MaterialTheme.typography.titleMedium
+    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
     // Its height (the tallest at this density and font scale) is what the drive camera leaves
     // under the arrow for it.
     val dens = LocalDensity.current
