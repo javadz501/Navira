@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reading PMTiles v3 the way Vela's delta tooling needs it, in one place.
+"""Reading PMTiles v3 the way Navira's delta tooling needs it, in one place.
 
 Shared by pmtiles-make-patch.py, pmtiles-apply-patch.py and archive-churn.py so the fingerprint
 that decides whether a patched archive matches a fresh download is computed by ONE piece of code.

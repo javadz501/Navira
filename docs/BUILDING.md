@@ -52,7 +52,7 @@ Actions repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
 and verifies the APK signature. Never commit the keystore or a `key.properties` file.
 
 The fork release workflow builds with `-PappId=kenzo.app.navira`. The Gradle namespace remains
-`app.vela`; the installable Android application ID is `com.kenzo.vela`.
+`kenzo.app.navira`; the installable Android application ID is `com.kenzo.vela`.
 
 ## What CI does
 

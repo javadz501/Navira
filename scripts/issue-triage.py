@@ -5,7 +5,7 @@ Two checks, both plain text matching (no model, no outside service, nothing but 
 
   related   Compares the new issue with every earlier issue, open and closed, by the words they
             share, and comments with the closest few. Rare words count for more than common ones.
-  version   On a bug report, reads the "Vela version" field. A build older than the current
+  version   On a bug report, reads the "Navira version" field. A build older than the current
             stable gets the `incomplete` label and a comment asking for an update first.
 
 It never closes anything: both are notes for the reporter and the maintainer.
@@ -21,7 +21,7 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "PimpinPumpkin/Vela")
+REPO = os.environ.get("GITHUB_REPOSITORY", "PimpinPumpkin/Navira")
 TOKEN = os.environ.get("GH_TOKEN", "")
 MAX_RELATED = 3
 # Below this similarity a match is more likely a coincidence of common words than the same topic.
@@ -122,7 +122,7 @@ def outdated(new):
     """The stable tag the reporter should be on, when the build they named is older than it."""
     if not any(l["name"] == "bug" for l in new.get("labels", [])):
         return None
-    mine = build(section(new.get("body"), "Vela version"))
+    mine = build(section(new.get("body"), "Navira version"))
     if not mine:
         return None
     # releases/latest is the newest release that is not a prerelease, which is the stable.

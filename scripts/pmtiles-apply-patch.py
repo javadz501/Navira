@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply a Vela delta patch to an installed archive, in place.
+"""Apply a Navira delta patch to an installed archive, in place.
 
     scripts/pmtiles-apply-patch.py archive.pmtiles patch.vpatch [--verify]
 
@@ -48,7 +48,7 @@ def main():
     arc = Path(sys.argv[1])
     patch = Path(sys.argv[2])
     with open(patch, "rb") as p:
-        assert p.read(8) == MAGIC, "not a Vela patch"
+        assert p.read(8) == MAGIC, "not a Navira patch"
         version = p.read(1)[0]
         assert version == 2, f"patch version {version} is not this applier's"
         head = json.loads(p.read(struct.unpack("<I", p.read(4))[0]))

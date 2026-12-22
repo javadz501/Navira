@@ -11,6 +11,6 @@ $ADB shell appops set com.android.shell android:mock_location allow  >/dev/null 
 $ADB shell cmd location providers add-test-provider gps              >/dev/null 2>&1
 $ADB shell cmd location providers set-test-provider-enabled gps true >/dev/null 2>&1
 LAT="${VELA_LAT:-38.5449}"; LNG="${VELA_LNG:--121.7405}"
-# NB: no --time (a stale/zero time is rejected by Vela's fix-freshness gate; the provider stamps now).
+# NB: no --time (a stale/zero time is rejected by Navira's fix-freshness gate; the provider stamps now).
 $ADB shell cmd location providers set-test-provider-location gps --location "$LAT,$LNG" --accuracy 5 >/dev/null 2>&1
 echo "setup: perms granted, mock GPS provider at $LAT,$LNG"

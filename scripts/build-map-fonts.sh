@@ -8,7 +8,7 @@
 #
 # Publish: upload map-fonts.zip to the fixed-tag `map-fonts` GitHub release
 # (prerelease, like the other infrastructure releases); fdroid-repo.yml unpacks it
-# into the Pages site at /Vela/fonts/. Re-run only if the fonts ever change.
+# into the Pages site at /Navira/fonts/. Re-run only if the fonts ever change.
 #
 # Usage: scripts/build-map-fonts.sh [workdir]
 set -euo pipefail

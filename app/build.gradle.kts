@@ -23,7 +23,7 @@ dependencies {
 }
 
 android {
-    namespace = "app.vela"
+    namespace = "kenzo.app.navira"
     compileSdk = 37
 
     androidResources {
@@ -261,7 +261,7 @@ dependencies {
     // build for the Chrome for Android version in gradle.properties `vela.cronetVersion`, packed into
     // one AAR by scripts/build-cronet-aar.sh (gitignored; CI fetches it from the `cronet-runtime`
     // infra release). Chromium license (BSD) plus third-party licenses, LICENSE inside the AAR.
-    // Maven's cronet-embedded stopped at 143 while Vela claims a current Chrome. Its protobuf is
+    // Maven's cronet-embedded stopped at 143 while Navira claims a current Chrome. Its protobuf is
     // shaded inside (org.chromium.net.internal), so nothing clashes with OsmAnd's.
     val cronetVersion = providers.gradleProperty("vela.cronetVersion").get()
     implementation(files("libs/cronet-$cronetVersion.aar"))
@@ -296,9 +296,9 @@ dependencies {
 }
 
 // On-demand harnesses need their -D properties in the test JVM; Gradle does not forward them
-// (the same trap core/build.gradle.kts documents for velaTrip).
+// (the same trap core/build.gradle.kts documents for naviraTrip).
 tasks.withType<Test>().configureEach {
-    listOf("velaPmtiles", "velaLat", "velaLng", "velaArchive", "velaArchiveUrl", "velaPatch", "velaFingerprint").forEach { k ->
+    listOf("naviraPmtiles", "naviraLat", "naviraLng", "naviraArchive", "naviraArchiveUrl", "naviraPatch", "naviraFingerprint").forEach { k ->
         System.getProperty(k)?.let { systemProperty(k, it) }
     }
 }

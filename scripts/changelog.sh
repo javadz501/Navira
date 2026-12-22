@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The user-facing changelog: one "- <subject>" line per commit in a range, SKIPPING commits that
 # change nothing a user can see (user 2026-09-22: "repo documentation updates don't need to go in
-# the Vela version notes in the app"). The in-app What's new and update dialogs show these lines
+# the Navira version notes in the app"). The in-app What's new and update dialogs show these lines
 # verbatim, so a docs sweep read as a feature. A commit is skipped when:
 #   - every file it touches is documentation (*.md, docs/, site/, fdroid/metadata/, LICENSE,
 #     .github/ISSUE_TEMPLATE/), or

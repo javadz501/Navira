@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Vela delta patch between two bakes of the same region.
+"""Build a Navira delta patch between two bakes of the same region.
 
     scripts/pmtiles-make-patch.py old.pmtiles new.pmtiles out.vpatch [--rev-from N --rev-to N]
 

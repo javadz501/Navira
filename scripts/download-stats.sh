@@ -11,7 +11,7 @@
 #     stable's counter is the closest thing to a floor on active installs.
 #   * the traffic API, which is a ROLLING 14 DAYS. Miss a fortnight and that fortnight is gone.
 #   * which REGIONS people download, per asset, across the data catalogs. Aggregate, anonymous,
-#     and the only signal there is about where Vela is actually used - it decides which bakes are
+#     and the only signal there is about where Navira is actually used - it decides which bakes are
 #     worth the runner time.
 #
 # Nothing here is telemetry: every number is a byproduct of hosting files, GitHub counts it whether
@@ -26,7 +26,7 @@
 #     installs are invisible here and always will be.
 set -euo pipefail
 
-REPO="${REPO:-PimpinPumpkin/Vela}"
+REPO="${REPO:-PimpinPumpkin/Navira}"
 OUT="${1:-docs/stats}"
 DAY="$(date -u +%Y-%m-%d)"
 mkdir -p "$OUT"

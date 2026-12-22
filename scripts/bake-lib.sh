@@ -26,9 +26,9 @@ bake_header_bbox() {
 }
 
 # The pinned OsmAndMapCreator from the obf-tools release (forks fall back upstream) unpacked into
-# <dir>/mapcreator, and VelaObfShim compiled into <dir>. MAPCREATOR_ZIP points at a local copy.
+# <dir>/mapcreator, and NaviraObfShim compiled into <dir>. MAPCREATOR_ZIP points at a local copy.
 bake_mapcreator() {
-  local dir="$1" repo="${VELA_REPO:-PimpinPumpkin/Vela}" root
+  local dir="$1" repo="${VELA_REPO:-PimpinPumpkin/Navira}" root
   root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   if [ ! -f "$dir/mapcreator/OsmAndMapCreator.jar" ]; then
     if [ -n "${MAPCREATOR_ZIP:-}" ]; then
@@ -39,7 +39,7 @@ bake_mapcreator() {
     fi
     unzip -q "$dir/mapcreator.zip" -d "$dir/mapcreator"
   fi
-  javac -cp "$dir/mapcreator/OsmAndMapCreator.jar:$dir/mapcreator/lib/*" -d "$dir" "$root/scripts/VelaObfShim.java"
+  javac -cp "$dir/mapcreator/OsmAndMapCreator.jar:$dir/mapcreator/lib/*" -d "$dir" "$root/scripts/NaviraObfShim.java"
 }
 
 # ROUTING-ONLY bakes index a PRE-FILTERED extract: MapCreator's memory ceiling is its first
@@ -56,13 +56,13 @@ bake_obf_filter() {
   osmium tags-filter "$1" "${BAKE_OBF_EXPR[@]}" -o "$2" --overwrite
 }
 
-# Index <dir>/<pbf-name> with VelaObfShim (bake_mapcreator must have run into <tools>). MapCreator
+# Index <dir>/<pbf-name> with NaviraObfShim (bake_mapcreator must have run into <tools>). MapCreator
 # names the .obf after the input and writes it into <dir>. Returns java's exit code.
 #   bake_obf_index <dir> <pbf-name> <heap> <tools-dir>
 bake_obf_index() {
   local dir="$1" pbf="$2" heap="$3" tools="$4"
   ( cd "$dir" && java -Xmx"$heap" -XX:+UseParallelGC \
-      -cp "$tools/mapcreator/OsmAndMapCreator.jar:$tools/mapcreator/lib/*:$tools" VelaObfShim "$pbf" )
+      -cp "$tools/mapcreator/OsmAndMapCreator.jar:$tools/mapcreator/lib/*:$tools" NaviraObfShim "$pbf" )
 }
 
 # OsmAnd's HIGHWAY HIERARCHY (HH) for the car profile, written into the region's own obf. Without

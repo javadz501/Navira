@@ -9,7 +9,7 @@
 # Override the device with `ADB="adb -s <serial>"`.
 set -uo pipefail
 
-PKG="${VELA_PKG:-app.vela}"
+PKG="${VELA_PKG:-kenzo.app.navira}"
 ADB="${ADB:-adb}"
 
 # ---- D-pad keycodes -------------------------------------------------------------------------
