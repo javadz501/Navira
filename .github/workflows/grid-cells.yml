@@ -129,9 +129,14 @@ jobs:
           CELLS_UPLOAD: "1"
         run: |
           bash scripts/build-cells-region.sh "${{ matrix.id }}"
-          ASSET="entry-${GITHUB_RUN_ID}-cells-${{ matrix.id }}.json"
-          cp "/mnt/vela-work/out/cells-${{ matrix.id }}.json" "$ASSET"
-          gh release upload grid-cells "$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+          FRAGMENT="/mnt/vela-work/out/cells-${{ matrix.id }}.json"
+          if [ -f "$FRAGMENT" ]; then
+            ASSET="entry-${GITHUB_RUN_ID}-cells-${{ matrix.id }}.json"
+            cp "$FRAGMENT" "$ASSET"
+            gh release upload grid-cells "$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            echo "No cell fragment emitted; the existing region entry is preserved."
+          fi
 
   manifest:
     needs: [prep, bake]

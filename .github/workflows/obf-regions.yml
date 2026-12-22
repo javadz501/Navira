@@ -107,7 +107,13 @@ jobs:
           VELA_REPO: ${{ github.repository }}
           MANIFEST_MODE: emit
           ENTRY_OUT: entry-${{ github.run_id }}-${{ matrix.id }}.json
-        run: bash scripts/build-obf-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.pbf_url }}" && gh release upload obf-regions "$ENTRY_OUT" --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          bash scripts/build-obf-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.pbf_url }}"
+          if [ -f "$ENTRY_OUT" ]; then
+            gh release upload obf-regions "$ENTRY_OUT" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            echo "No manifest entry emitted; the existing catalog entry is preserved."
+          fi
 
   merge:
     needs: build
