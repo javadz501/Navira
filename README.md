@@ -1,342 +1,214 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="120" alt="Navira Maps logo">
+<img src="app/src/main/res/drawable-nodpi/navira_logo.webp" width="144" alt="Navira app logo">
 
 # Navira Maps
 
-**The best of OpenStreetMap and Google Maps, in one app.**
+**A privacy-conscious, open-data navigation app for Android.**
 
-Live traffic, real place data and turn-by-turn navigation, with no Google account, no Play Services and no Google code on your phone.
+Explore maps, discover places, plan journeys and navigate with live traffic or offline data — without requiring a Google account, Google Play Services or a Google Maps SDK.
 
-[![Stable release](https://img.shields.io/github/v/release/PimpinPumpkin/Navira?label=stable&color=149387)](https://github.com/PimpinPumpkin/Navira/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/PimpinPumpkin/Navira/ci.yml?branch=Navira&label=build)](https://github.com/PimpinPumpkin/Navira/actions/workflows/ci.yml)
-[![License: GPL v3](https://img.shields.io/github/license/PimpinPumpkin/Navira?color=blue)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/PimpinPumpkin/Navira?style=flat&color=ffd43b)](https://github.com/PimpinPumpkin/Navira/stargazers)
-[![Translation status](https://hosted.weblate.org/widget/vela-maps/app/svg-badge.svg)](https://hosted.weblate.org/engage/vela-maps/)
+[![Build](https://img.shields.io/github/actions/workflow/status/javadz501/Navira/ci.yml?branch=Navira&label=build)](../../actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-[Install](#install) · [What you get](#what-you-get) · [Docs](https://pimpinpumpkin.github.io/Navira/docs/) · [FAQ](docs/FAQ.md) · [The book](docs/book/README.md) · [Privacy](#privacy) · [How it works](SPEC.md) · [Build](docs/BUILDING.md) · [Discussions](https://github.com/PimpinPumpkin/Navira/discussions) · [Translate](https://hosted.weblate.org/engage/vela-maps/)
-
-[<img src="https://img.shields.io/badge/VISIT%20THE%20WEBSITE-149387?style=for-the-badge" alt="Visit the website">](https://velamaps.org/)
+[Features](#features) · [Privacy](#privacy-and-network-transparency) · [Screenshots](#screenshots) · [Install](#installation) · [Build](#building-from-source) · [Documentation](#documentation)
 
 </div>
 
-> [!warning]
-> **Navira is in beta, so you may run into bugs.** If you do, open an issue and fill out the
-> template. Nightlies and canary builds are newer still and less tested than the weekly stable.
+---
 
-An open-source Google Maps alternative for Android: *what NewPipe is to
-YouTube, for Google Maps.* The map is open data. The basemap is open vector tiles (OpenStreetMap), and
-the places on it are **Navira data**: Overture Maps and AllThePlaces, positioned
-with OpenStreetMap, baked into tiles in this repo and streamed from its
-releases. Just panning around the map never asks Google anything. Search, tap a place or
-ask for a route, and the phone itself asks Google's public web endpoints, with
-no account, no key and no server in between, for what only Google does well:
-search, hours, reviews, photos, and routes that know about traffic and closed
-roads. Built for degoogled phones such as GrapheneOS, and it runs on stock
-Android too.
+## Overview
 
-<p align="center"><img src="docs/not-google-maps.png" width="320" alt="A tub of I Can't Believe It's Not Butter relabeled I can't believe it's not Google Maps"></p>
+Navira is an Android maps and navigation application that combines an OpenStreetMap-based map with rich place discovery, route planning, turn-by-turn guidance and optional online services.
 
-## What reaches Google, by default
+The application is designed to work on both standard Android devices and de-Googled systems. Its map renderer and core location functionality do not depend on Google Play Services. You can use open map data and downloaded regions without contacting Google; selected online features can use Google's public web endpoints when enabled.
 
-**It is not a Google Maps wrapper.** Navira is a native Android app drawing open vector tiles
-(Jetpack Compose and MapLibre). There is no Google SDK in it, no Play Services, no API key and
-nothing to sign in to. It looks like Google Maps on purpose.
+Navira does not require an account or an application API key. Saved places, lists, search history and preferences are stored locally on the device. The app does not operate a Navira account backend or add its own analytics and telemetry.
 
-| What you do | What reaches Google |
-| --- | --- |
-| Pan, zoom, browse the map | **Nothing.** Tiles from OpenFreeMap, streets and labels from OpenStreetMap |
-| The places drawn on the map | **Nothing, where Navira has place data.** Open data baked in this repo: Overture Maps and AllThePlaces, positioned with OpenStreetMap. Where Navira has none for the area on screen, Google's places are drawn and Google is sent that area |
-| Drop a pin, tap a house number | **Nothing.** OpenStreetMap's Nominatim names the spot |
-| Read a departure board | **Nothing, for the stops Navira draws from open transit data:** the board comes from Transitous. Where Transitous has no coverage, Navira falls back to the stop's Google page |
-| Ask for directions | **Where the trip starts and ends, anonymously.** A driving route is Google's own, so it knows about traffic and closed roads. The turn-by-turn instructions are put on it from OpenStreetMap, by the open OSRM and Valhalla routers, which are sent the same trip. While you drive, Google is asked again when you leave the route and every couple of minutes for traffic; Settings → Navigation turns the second off. Walking and cycling routes come from the open routers (for a walk Google is asked once, and its route used only when it is much shorter). Offline, the route is computed on the phone |
-| Type a search | **Your text, anonymously**, like a logged-out browser. Typing sends Google's own autocomplete each time you pause; submitting sends a Google search. Text that starts with a house number also goes to the open Photon geocoder |
-| Tap a place | **An anonymous lookup of that place**, with no account and no app key, for its hours, reviews and photos. Settings → Places can stop the lookup for places tapped on the map |
-| Everything you save | **Nothing, ever.** No account, no Navira backend, no Navira telemetry; saved places, history and settings stay on the phone |
+## Features
 
-Download a region and the map, search, routing and turn-by-turn navigation work with no
-network. Offline, or with **Settings → Privacy → Use Navira without Google** on, nothing reaches
-Google at all. The first run asks which you want, before the map loads. A few things Google only serves to a real browser, a place's reviews among them,
-are read from a Google page in an offscreen WebView, anonymously; the list is in
-[PRIVACY.md](PRIVACY.md#the-hidden-pages).
+### Maps and exploration
 
-**[The full comparison against the Google Maps app and Google Maps web is below](#privacy)**, and
-the per-request detail is in [PRIVACY.md](PRIVACY.md).
+- OpenStreetMap-based vector maps rendered with MapLibre.
+- Multiple map appearances, including Navira, Bright, Positron, Fiord, Black and satellite imagery.
+- Buildings, house numbers, road shields, exit numbers, place names and points of interest.
+- Optional 3D buildings, map tilt, rotation, compass, scale bar and location indicator.
+- Configurable map layers for traffic, transit lines, terrain, buildings and place markers.
+- Place markers from Navira's open datasets, Google, or both.
+- Driving mode for a simplified map interface while on the road.
+- Map links and geographic intents from other Android apps can open directly in Navira.
+
+### Place discovery and search
+
+- Search for places, businesses, categories, streets and addresses.
+- Search suggestions, recent searches, saved places and category shortcuts.
+- Search results displayed as map markers and detail cards.
+- Filters for opening status, rating, price and wheelchair accessibility.
+- Place pages with addresses, phone numbers, websites, opening hours, ratings, reviews, photos and other available details.
+- Popular times, menus, owner updates and related places where the source provides them.
+- Actions for directions, calling, opening a website, saving, sharing, ordering or reserving where available.
+- Street View available inside the app.
+- Gas-station search with available fuel-price information.
+
+### Route planning and navigation
+
+- Routes for driving, walking, cycling and public transit.
+- Alternative routes with estimated time, distance and traffic information.
+- Route options for tolls, highways, ferries and selected road hazards.
+- Multi-stop journeys, reorderable stops, departure times and arrival-time planning.
+- Turn-by-turn guidance with road names, lane guidance, road shields and exit numbers.
+- Spoken directions, speed and speed-limit display, arrival estimates and automatic rerouting.
+- Faster-route suggestions when traffic conditions change.
+- Navigation notifications, picture-in-picture and Android Auto integration where supported by the device and host.
+- Route and navigation behavior can use open routing services and downloaded routing data when Google services are disabled or unavailable.
+
+### Public transit
+
+- Transit journeys with departure and arrival times, transfers, walking legs and service information.
+- Transit lines displayed using their agency colors.
+- Stop pages with departure boards, countdowns and route stop lists.
+- Guided transit journeys with leg-by-leg instructions and notifications.
+- Open transit data and the Transitous ecosystem provide coverage where available.
+
+### Offline maps and routing
+
+- Download a visible map area or a larger supported region.
+- Keep map tiles, place data, addresses and routing data on the device.
+- Search downloaded regions without a network connection.
+- Plan driving, walking and cycling routes offline where routing data is available.
+- Continue turn-by-turn navigation with downloaded data and on-device voice guidance.
+- Manage, update, move or delete downloaded regions and inspect their storage usage.
+
+Offline coverage depends on the region downloaded and the availability of source data for that area.
+
+### Voice and road awareness
+
+- On-device neural text-to-speech for spoken navigation.
+- Downloadable voice models and configurable voice speed and volume.
+- Voice search using supported on-device recognition engines or a compatible Android voice-input app.
+- Mapped speed cameras, traffic lights, stop signs, railway crossings and speed humps.
+- Community-mapped license-plate reader locations and optional route avoidance.
+- Configurable visual, vibration and spoken road alerts.
+
+### Saved places and personal organization
+
+- Save places into named lists with custom colors, icons and notes.
+- Set Home and Work locations.
+- Save routes and create home-screen shortcuts for trips.
+- Export and import saved data, including supported GPX, KML and GeoJSON files.
+- Import supported Google Maps saved-list and My Maps links.
+- Save a parking location and find your way back to it.
+- Keep recent searches and saved data locally on the device.
+
+### Personalization and accessibility
+
+- Light and dark themes, with optional Android wallpaper-based colors.
+- App language and navigation-instruction language settings.
+- Metric and imperial units, plus 12-hour and 24-hour clock formats.
+- Configurable map labels, place categories, navigation layout, alerts and voice behavior.
+- D-pad and keyboard navigation for supported interfaces and devices.
+
+## Privacy and network transparency
+
+Navira is designed to make the source and purpose of network requests understandable. Not every feature uses the same data source, and online integrations are optional.
+
+| Activity | Main data source | Google request |
+| --- | --- | --- |
+| Browse the base map | OpenFreeMap and OpenStreetMap | No |
+| Display open-data places | Overture Maps, AllThePlaces and OpenStreetMap data | No |
+| Search online or request autocomplete | Google's public web endpoints | Yes, when Google features are enabled |
+| Open a place's live details, reviews or photos | Google place data | Yes, when enabled |
+| Drop a pin or resolve an OSM address | OpenStreetMap / Nominatim | No |
+| Driving directions and live traffic | Google routing and traffic, with open routing data for navigation instructions | Yes, when enabled |
+| Walking and cycling directions | Open routing services, with limited Google comparison behavior | May make a comparison request |
+| Downloaded maps and offline routing | Data stored on the device | No |
+| Saved places, lists, routes and preferences | Local app storage | No |
+| On-device speech and voice guidance | Local voice model / Android speech engine | No speech-service upload by Navira |
+
+### Google-free mode
+
+The **Use Navira without Google** setting disables requests to Google hosts. In this mode, Navira uses open data and supported open routing services for map browsing, search and navigation. Downloaded regions provide the strongest offline experience.
+
+Some online features are consequently unavailable in Google-free mode, including Google's live place details, reviews, photos, traffic information and Street View. Open-data coverage and offline downloads determine what remains available.
+
+### What online services can receive
+
+When Google-backed features are used, Google may receive the relevant search text, requested place or route endpoints, network address and other request metadata. Navigation rerouting and optional traffic refreshes can also send the current route position. Navira does not send a continuous GPS history as a background tracking feed.
+
+Your saved places, lists, routes, settings and local search history remain on the device. Review the detailed request-by-request explanation in [PRIVACY.md](PRIVACY.md) before enabling online features.
 
 ## Screenshots
 
-| Navigation | Map & search | Place details | Directions | Search results |
-|:-:|:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/05-navigation.png" width="150"> | <img src="docs/screenshots/01-map.png" width="150"> | <img src="docs/screenshots/03-place.png" width="150"> | <img src="docs/screenshots/04-directions.png" width="150"> | <img src="docs/screenshots/02-search.png" width="150"> |
+| Map | Search | Place details | Directions |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-map.png" width="180" alt="Navira map screen"> | <img src="docs/screenshots/02-search.png" width="180" alt="Navira search screen"> | <img src="docs/screenshots/03-place.png" width="180" alt="Navira place details"> | <img src="docs/screenshots/04-directions.png" width="180" alt="Navira route planning"> |
 
-| Public transit | Departure board | Stops on the line | Light theme - map | Light theme - place |
-|:-:|:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/06-transit.png" width="150"> | <img src="docs/screenshots/07-bus-stop.png" width="150"> | <img src="docs/screenshots/11-stop-list.png" width="150"> | <img src="docs/screenshots/08-map-light.png" width="150"> | <img src="docs/screenshots/09-place-light.png" width="150"> |
+| Turn-by-turn navigation | Public transit | Transit departure board | Light map theme |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/05-navigation.png" width="180" alt="Navira navigation screen"> | <img src="docs/screenshots/06-transit.png" width="180" alt="Navira transit screen"> | <img src="docs/screenshots/07-bus-stop.png" width="180" alt="Navira departure board"> | <img src="docs/screenshots/08-map-light.png" width="180" alt="Navira light map theme"> |
 
-*Turn-by-turn with lane guidance, route shields and the speedometer. The OpenFreeMap
-basemap in Google's colors with Google Sans Flex labels. Place pages with live data. The
-route picker with alternates, traffic and the avoid switches. Live departure boards with
-the stop list for every route. Light and dark themes, set in the app.*
+## Installation
 
-## Install
+Use the APK assets attached to the repository's [Releases](../../releases) page when a release is available.
 
-[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/PimpinPumpkin/Navira)&nbsp;&nbsp;[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid (Navira's own repo)" height="54">](FDROID.md)
+Choose the APK that matches your device architecture when releases provide separate ABI builds. Verify the APK signature before installation if a release publishes its signing fingerprint.
 
-Obtainium tracks the **weekly stable** release. Turn on "include prereleases" for
-the **nightly** channel.
+Navira targets Android 15 (API 35) and supports Android 8.0 (API 26) and newer, subject to device compatibility and available system features.
 
-The F-Droid badge is **Navira's own repository**, not the f-droid.org catalog. Add
-`https://pimpinpumpkin.github.io/Navira/repo` to any F-Droid client and it serves
-the same signed APKs, weekly stable by default (fingerprint and nightly setup in
-[FDROID.md](FDROID.md)). Or take an APK straight from
-[Releases](https://github.com/PimpinPumpkin/Navira/releases): releases from the
-nightly of October 22, 2026 on carry one APK per chip type, and almost every phone
-wants `vela-maps-arm64.apk`. `vela-maps-all.apk` runs on any phone. Obtainium, the
-F-Droid repo and the in-app updater pick the right one by themselves.
+## Building from source
 
-### Check you got the real thing
+The project uses Gradle and the Android Gradle Plugin. The Android application is implemented with Kotlin and Java, Jetpack Compose and MapLibre.
 
-Every Navira APK, from any channel, is signed with the same key. Its certificate
-fingerprint is:
+For the current toolchain, required external runtime components, signing configuration and exact build commands, follow [docs/BUILDING.md](docs/BUILDING.md).
 
-```
-SHA-256  29:93:8B:48:58:06:3E:42:E6:77:FF:95:C9:01:CD:48:24:8A:7F:03:2A:3A:E8:5F:9B:9E:56:17:56:8B:0D:36
-```
-
-Check a downloaded file against it before installing:
+Typical local development commands:
 
 ```bash
-apksigner verify --print-certs vela-maps-*.apk
+./gradlew :core:test
+./gradlew :app:assembleDebug
 ```
 
-On the phone, [App Verifier](https://github.com/soupslurpr/AppVerifier) checks
-the same thing. It wants the package name on the first line and the fingerprint
-on the second, so paste this block, not the line above:
+A release build requires the configured release-signing environment. Do not commit keystores, signing passwords, API credentials or local machine configuration to the repository.
 
-```
-app.vela
-29:93:8B:48:58:06:3E:42:E6:77:FF:95:C9:01:CD:48:24:8A:7F:03:2A:3A:E8:5F:9B:9E:56:17:56:8B:0D:36
-```
+## Documentation
 
-Android enforces this for you after the first install: an update signed with a
-different key is refused, so a build that installs over your existing Navira came
-from the same place this one did.
+| Document | Description |
+| --- | --- |
+| [FEATURES.md](FEATURES.md) | Detailed feature inventory |
+| [PRIVACY.md](PRIVACY.md) | Network behavior, data handling and privacy details |
+| [SPEC.md](SPEC.md) | Technical architecture and implementation reference |
+| [docs/FAQ.md](docs/FAQ.md) | Frequently asked questions |
+| [docs/BUILDING.md](docs/BUILDING.md) | Build environment and source-build instructions |
+| [docs/book/](docs/book/README.md) | Explanations of the application's subsystems |
+| [ROADMAP.md](ROADMAP.md) | Planned and ongoing work |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
+| [SECURITY.md](SECURITY.md) | Security vulnerability reporting |
 
-This is the certificate the app is signed with, and it stays the same across
-releases. It is not a checksum of a particular APK, and it is not the same as
-the F-Droid repo fingerprint in [FDROID.md](FDROID.md), which signs the repo
-index rather than the app.
+## Map data and attribution
 
-The website is **[velamaps.org](https://velamaps.org/)**, and the docs in this
-repository are published as a searchable site at
-**[pimpinpumpkin.github.io/Navira/docs](https://pimpinpumpkin.github.io/Navira/docs/)**.
+Navira uses data and services from several independent projects. The principal sources include:
 
-[![Support Navira on Buy Me a Coffee](https://img.shields.io/badge/support%20vela-buy%20me%20a%20coffee-ffdd00)](https://buymeacoffee.com/PimpinPumpkin)
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) for map data, under the Open Database License.
+- [OpenFreeMap](https://openfreemap.org) for vector map tiles.
+- [Overture Maps](https://overturemaps.org) and [AllThePlaces](https://www.alltheplaces.xyz) for open place data.
+- [OpenAddresses](https://openaddresses.io) and Microsoft Building Footprints for address and building overlays.
+- [Transitous](https://transitous.org) and public GTFS feeds for transit information.
+- [DeFlock](https://deflock.org) and OpenStreetMap for community-mapped camera data.
+- [Esri World Imagery](https://www.arcgis.com) for satellite imagery.
+- Government and other public datasets for supported regional information such as fuel prices.
 
----
-
-
-## What you get
-
-- **Routes and traffic from Google.** A driving route is the one Google would give
-  you, with live traffic and closed roads accounted for. Each option shows its
-  time in green, amber or red and says light, moderate or heavy traffic in words.
-  Turn-by-turn navigation runs on top: lane diagrams, exit shields, a speedometer
-  with the posted limit, and a faster-route offer when a jam builds ahead.
-- **The places on the map are open data, and Google fills in the details.** Every
-  pin, dot and label you pan past is **Navira data**: Overture Maps and AllThePlaces,
-  positioned with OpenStreetMap, baked into map tiles in this repo, streamed from
-  its releases and carried offline with a downloaded region. Browsing sends Google
-  nothing. Tapping a place asks Google for what open data lacks: hours with
-  holidays, reviews you can search, photos, busy times, phone and website, and a
-  warning if the place will be closed when you arrive. **Settings → Places →
-  "Place icons on the map"** switches the map between Navira data (the default),
-  Both, or Google, and a separate switch stops a tapped place from being looked
-  up. The [FAQ](docs/FAQ.md) says what each feature uses.
-- **No Google software on your phone.** No Play Services, no account, no app key, no ads.
-  Google never sees your map browsing or your saved places, and your GPS trail
-  stays on the phone. A position reaches Google only in specific requests: a
-  route from where you are, a search that ranks nearby places first, and the
-  reroute and traffic checks while you navigate. [Privacy](#privacy) has the
-  breakdown.
-- **Flock cameras on the map.** Mapped license plate cameras (the community
-  DeFlock project's OpenStreetMap data) are drawn out of the box. **Avoid
-  surveillance cameras**, in Settings → Navigation or the route picker, counts
-  the cameras pointed along each route and picks a lower-camera one when the
-  detour is small. Two more switches give a card or a spoken "License plate
-  camera ahead" as you approach one. The dataset lives on the phone and updates
-  weekly.
-- **Navira Voice.** Spoken directions from a neural voice that runs on the phone,
-  and a mic that transcribes your search on the phone too. Nothing you say goes
-  to a speech service.
-
-  🔊 **Hear it**, the in-app voice at its default pace:
-
-  https://github.com/user-attachments/assets/17f246e4-51c8-4d01-998b-dcd7f29dc15f
-
-- **Offline maps and routing.** Download a state or a country, or just the area
-  on screen, and its map, its places, typed street addresses and turn-by-turn
-  routing work with no signal.
-- **Public transit.** Departure boards and the stop list of every run come from
-  the open timetables transit agencies publish (served by the community
-  Transitous project). Transit directions come from Google, with the open
-  planner as the fallback. Rail lines draw in their own colors, and a trip draws
-  along its real track.
-- **Gas prices.** Search for gas and each station's price is on its marker, in
-  the list and on its page.
-- **Street View** in the app: look around, walk the street, go back to older
-  captures, half screen over the map or full screen.
-- **Satellite imagery** from Esri.
-- **Lists and saved routes.** Keep places in lists with a note each, save a route
-  you like, pin a trip to the home screen, and back all of it up to a file.
-  Paste a shared Google Maps list or a My Maps link into the search bar to
-  import it.
-- **Parking.** Tap **P** when you park, tap the pin later for the walk back.
-- **Say it or type it.** "Take me home", "navigate to the station", "Davis to San
-  Francisco", "nearest pharmacy", "what's my ETA": the search box treats those as
-  actions, spoken or typed, in every language the app speaks.
-- **It repairs itself when Google moves things.** The request recipes live in a
-  signed file the app checks at launch. When Google shifts a field, a fix reaches
-  every install in minutes with no app update. [`SPEC.md`](SPEC.md) sections 3
-  and 11 describe it.
-- **The rest.** 19 languages, light and dark themes, optional wallpaper colors,
-  full operation by D-pad on keypad phones, a built-in updater with stable,
-  nightly and canary channels, and Android Auto screens (a car accepts a
-  sideloaded app only in some setups; see [docs/ANDROID-AUTO.md](docs/ANDROID-AUTO.md)).
-
-The whole list is in [FEATURES.md](FEATURES.md).
-
-## Why Navira talks to Google at all
-
-A phone without Google Play Services cannot run Google Maps, and the open map
-datasets fall well short on search, reviews, hours and live traffic. So for those,
-Navira is a client of Google's public web endpoints. It asks them the way a
-logged-out browser does, from each user's own phone, with no account, no shared
-API key and no server in the middle. NewPipe does the same for YouTube. There are
-no ads, and your search history, saved places and settings stay on the phone.
-
-The map, the streets, the labels and the house numbers come from OpenStreetMap
-(in much of the US the house numbers come from OpenAddresses). The businesses on
-the map come from Overture and AllThePlaces. Google is used for search, place
-details, driving routes and traffic, plus things you open yourself such as Street
-View and transit directions. So street names and house numbers can differ from
-what Google Maps shows, and how much you see offline depends on how well
-OpenStreetMap covers your area. I'm thinking of ways to improve OSM and fill the
-gaps in the data. Stay tuned.
-
-## Privacy
-
-There is **no Navira backend, no account and no Navira telemetry**. Navira fetches from
-Google directly from your phone like a logged-out browser. Google sees your IP,
-your query and the map area, but **not a Google account or any app key**, much
-like `google.com/maps` in an incognito window. Google does keep its own
-logged-out session cookie; Navira starts a new one every week by default
-(**Settings → Privacy → Google session**: weekly, daily, or every launch, plus a
-button to start one now). Your saved places, history and settings never leave the
-device. **[What each service receives is in `PRIVACY.md`](PRIVACY.md).**
-
-In short, Google goes from knowing who you are and everywhere you go to answering
-anonymous questions now and then. With the default place source your map browsing
-never reaches Google, and your GPS trace is never uploaded anywhere. While you
-navigate, Navira asks Google for fresh traffic from your current position every
-couple of minutes, which is what powers the faster-route offers and the live
-arrival time. **Settings → Navigation → "Live traffic re-checks while
-navigating"** turns that off. Reroutes when you leave the route stay, because
-turn-by-turn cannot work without them.
-
-| What Google gets | Google Maps app | Google Maps web | Navira |
-| --- | --- | --- | --- |
-| Tied to your Google account | Yes, always signed in | Yes unless incognito | Never. There is no login |
-| A persistent device identifier | Yes (device and ad IDs via Play Services) | Browser cookies | No account, no app key. A logged-out Google session cookie that Navira replaces weekly by default, and an IP like any website visitor |
-| Your precise GPS position | Continuously while open, plus Location History if enabled | While the tab is open | Never while browsing. Searches send the map area you are looking at and, to rank nearby places first, can ask about a small area around you. A route from your location sends that point as the start. While navigating, reroutes and the optional traffic re-check send your current position |
-| Every pan and zoom of the map | Yes, their servers render the map | Yes | No, by default. Map tiles come from OpenFreeMap and the places on them from Navira's own data |
-| Your searches | Yes, saved to your account history | Yes | The text reaches Google anonymously, as you type (autocomplete) and when you search |
-| Place pages you open | Yes | Yes | The place lookup reaches Google anonymously, under that logged-out session cookie |
-| Turn-by-turn routes | Yes, full trip telemetry | Yes | Google is asked anonymously for the route between two points, and again during the drive for reroutes and the optional traffic re-check. The open OSRM and Valhalla routers get the same trip, to supply the turn instructions. Your GPS trail as a whole never leaves the phone |
-| Saved places, home, work | Stored on their servers | Stored on their servers | Stored only on your phone |
-| Ad profile building | Feeds your ads profile | Feeds your ads profile | Nothing to attach it to |
-| Works with no Google contact at all | No | No | Yes. One switch (Settings → Privacy → Use Navira without Google), and downloaded regions show the map, search, route and navigate offline |
-
-## How it works
-
-[SPEC.md](SPEC.md) is the technical reference: the basemap, the places bake, the
-requests to Google, routing, navigation, the offline data and the signed
-remote-repair channel. [The book](docs/book/README.md) explains each subsystem in
-plainer words.
-
-| File | What's in it |
-|---|---|
-| [`SPEC.md`](SPEC.md) | Every technical rule, contract and constant |
-| [`docs/book/`](docs/book/README.md) | Each subsystem explained: how places rank, when data is rebuilt, how a route is put together |
-| [`FEATURES.md`](FEATURES.md) | What the app does, one line each |
-| [`PRIVACY.md`](PRIVACY.md) | What each service receives |
-| [`docs/FAQ.md`](docs/FAQ.md) | The questions people ask first |
-| [`ROADMAP.md`](ROADMAP.md) | What is open. What shipped or was dropped is in [`docs/ROADMAP-HISTORY.md`](docs/ROADMAP-HISTORY.md) |
-| [`docs/BUILDING.md`](docs/BUILDING.md) | Building from source |
-| [`docs/TRANSLATING.md`](docs/TRANSLATING.md) | The languages, and how to translate (in the browser on [Weblate](https://hosted.weblate.org/engage/vela-maps/)) |
-| [`docs/dpad.md`](docs/dpad.md) | Operation without a touchscreen |
-| [`CLAUDE.md`](CLAUDE.md) | Rules and traps for anyone changing the code, human or AI |
-
-## GrapheneOS notes
-
-- **Location:** Navira uses Android's own `LocationManager`, never Google's fused
-  provider. On GrapheneOS, enabling PSDS (Settings → Location) drops the cold GPS
-  fix from about 30 seconds to a few. Indoors GPS may not lock at all: turn on Network
-  location (Settings → Location → Location services). Navira shows a tip when no position
-  has come after a few seconds.
-
-## Roadmap
-
-Still open (details in [ROADMAP.md](ROADMAP.md)):
-
-- [ ] Android Auto without a Google Play listing.
-- [ ] F-Droid's own catalog, which needs a build with no prebuilt parts.
-- [ ] A Google Play listing, so Android Auto works on factory head units: a separate
-      build with the Google half compiled out, while the full app stays on GitHub,
-      Obtainium and F-Droid. A big job. On the radar, not started.
-- [ ] An iOS build. The engine module is plain Kotlin and would move to Kotlin
-      Multiplatform; the interface would be rewritten. On the radar, not started.
-
-**Not going to happen:** anything that needs you to sign in to Google or hand data to
-a backend. That covers contributing reviews, photos or edits, live location sharing,
-a location timeline, and the data Google strips from anonymous requests (live
-busyness). No account and no server ever sees you.
-
-## A note on the name
-
-**Navira Maps** (`app.vela`): the navigator's constellation "the Sails", and "sail"
-in several languages.
-
-## Contributing
-
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. It covers the hard rules (no
-backend, no static Google keys, no Google libraries, the `:core` / `:app` module
-boundary, docs in the same commit) and how to send a change. There is no separate
-code of conduct: keep it about the code. Security issues go through
-[`SECURITY.md`](SECURITY.md) (GitHub private vulnerability reporting), not a
-public issue.
-
-## Map data
-
-The map is [OpenStreetMap](https://www.openstreetmap.org/copyright) data, ©
-OpenStreetMap contributors, under the Open Database License, served as vector tiles
-by [OpenFreeMap](https://openfreemap.org). Offline routing regions, place packs,
-house-number and building overlays are built from OpenStreetMap, OpenAddresses and
-Microsoft Building Footprints extracts and carry their licenses in the release
-notes of the hosting release. The places on the map are Overture Maps
-(CDLA-Permissive 2.0) and AllThePlaces data, positioned with OpenStreetMap. Closed
-places are weeded out with Foursquare OS Places (Apache 2.0), OpenStreetMap and
-Wikidata. Transit boards come from Transitous and the agencies' own GTFS feeds. UK fuel
-prices come from the UK government's Fuel Finder, through
-[matthewgall/fuelfinder-archive](https://github.com/matthewgall/fuelfinder-archive), and
-contain public sector information licensed under the Open Government Licence v3.0.
-Satellite imagery is Esri World Imagery, with Google imagery where Esri has none
-at close zoom.
+Data availability, update frequency and license terms vary by source and region. Preserve the relevant attribution and license notices when redistributing the application or its data.
 
 ## License
 
-[![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](http://www.gnu.org/licenses/gpl-3.0.en.html)
+Navira is distributed under the [GNU General Public License v3.0](LICENSE).
 
-Navira is Free Software: you can use, study, share and improve it at your will. You may use, modify and redistribute this project only if your modifications remain open source under the same license.
+The application also includes third-party components and assets under their respective licenses. Their notices are retained in the repository; consult the relevant license files before redistributing bundled components.
 
-The app bundles the Google Sans Flex font, copyright The Google Sans Flex Authors, under the [SIL Open Font License 1.1](app/src/main/assets/licenses/GoogleSansFlex-OFL.txt). Google Sans Flex is a trademark of Google LLC; Navira is not affiliated with or endorsed by Google.
+---
+
+<div align="center">
+
+**Navira — maps, places and navigation with control over your data.**
+
+</div>
