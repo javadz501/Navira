@@ -171,6 +171,7 @@ class NavStringsTest {
         }
         assertEquals("Main St", FaNavStrings.expandForSpeech("Main St"))
         assertEquals("در جست‌وجوی مسیر جدید.", FaNavStrings.expandForSpeech("در جست‌وجوی مسیر جدید"))
+        assertEquals("در جست‌وجوی مسیر جدید.", FaNavStrings.expandForSpeech("در جست‌وجوی مسیر جدید."))
     }
 
     @Test
