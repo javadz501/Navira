@@ -148,7 +148,7 @@ class NaviraApp : Application(), coil.ImageLoaderFactory {
         kenzo.app.navira.ui.Topography.init(this)
         kenzo.app.navira.ui.Flock.init(this) // load the persisted surveillance-camera toggle (else it read false every launch)
         kenzo.app.navira.ui.SpeedCams.init(this) // same init-or-it-reads-false trap as Flock
-        kenzo.app.navira.ui.SpeedCamWarn.init(this) // spoken camera warning (issue #229), off by default
+        kenzo.app.navira.ui.SpeedCamWarn.init(this) // spoken camera warning (issue #229), on by default
         kenzo.app.navira.ui.SpeedHumpWarn.init(this) // independent speed-hump proximity chime
         kenzo.app.navira.ui.SpeedingAlert.init(this) // spoken over-the-limit alert (issue #404), off by default
         kenzo.app.navira.ui.BridgeAlert.init(this) // bridge openings on the route in the Netherlands, on by default
