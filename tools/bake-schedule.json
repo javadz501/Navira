@@ -9,8 +9,7 @@
     {"id": "obf-b", "workflow": "obf-regions.yml", "inputs": {"group": "europe,asia,france-sub,spain-sub,poland-sub,czech-republic-sub,netherlands-sub,central-america,japan-sub,norway-sub,italy-sub,great-britain-sub", "staging": "true"}, "everyHours": 2160, "retryInput": "ids", "retryJoin": " "},
     {"id": "poi-a", "workflow": "poi-packs.yml", "inputs": {"group": "all", "shard": "a"}, "everyHours": 720, "retryInput": "ids"},
     {"id": "poi-b", "workflow": "poi-packs.yml", "inputs": {"group": "all", "shard": "b"}, "everyHours": 720, "retryInput": "ids"},
-    {"id": "roads-a", "workflow": "road-features.yml", "inputs": {"group": "all", "shard": "a"}, "everyHours": 720, "retryInput": "ids"},
-    {"id": "roads-b", "workflow": "road-features.yml", "inputs": {"group": "all", "shard": "b"}, "everyHours": 720, "retryInput": "ids"},
+    {"id": "roads-iran", "workflow": "road-features.yml", "inputs": {"ids": "iran"}, "everyHours": 720, "retryInput": "ids"}
     {"id": "basemap-a", "workflow": "basemap-tiles.yml", "inputs": {"shard": "a"}, "everyHours": 720, "retryInput": "ids"},
     {"id": "basemap-b", "workflow": "basemap-tiles.yml", "inputs": {"shard": "b"}, "everyHours": 720, "retryInput": "ids"},
     {"id": "cells-us", "workflow": "grid-cells.yml", "inputs": {"group": "us"}, "everyHours": 720, "retryInput": "regions"},

@@ -38,6 +38,7 @@ import java.util.zip.GZIPInputStream
 object RoadFeatures {
     private const val CELL = 0.1
     private const val MAX_LOADED = 4
+    private const val REGION_ID = "iran" // This installation only downloads and indexes Iran road features.
     private const val MANIFEST_TTL_MS = 6L * 60 * 60 * 1000
 
     class Region(val id: String, val name: String, val url: String, val s: Double, val w: Double, val n: Double, val e: Double, val updatedAt: String)
@@ -86,8 +87,10 @@ object RoadFeatures {
                 val body = http.newCall(Request.Builder().url(manifestUrl).build()).execute()
                     .use { if (!it.isSuccessful) error("HTTP ${it.code}"); it.body?.string().orEmpty() }
                 val arr = org.json.JSONObject(body).getJSONArray("regions")
-                (0 until arr.length()).map { i ->
-                    val o = arr.getJSONObject(i); val b = o.getJSONArray("bbox")
+                (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.getJSONObject(i)
+                    if (o.getString("id") != REGION_ID) return@mapNotNull null
+                    val b = o.getJSONArray("bbox")
                     Region(o.getString("id"), o.getString("name"), o.getString("url"), b.getDouble(0), b.getDouble(1), b.getDouble(2), b.getDouble(3), o.optString("updatedAt", ""))
                 }
             }.getOrNull()
@@ -200,9 +203,27 @@ object RoadFeatures {
     suspend fun hasRegion(context: Context, manifestUrl: String, lat: Double, lng: Double): Boolean =
         regionFor(regions(context, manifestUrl), lat, lng) != null
 
-    /** True when the region covering the box center is loaded; false = no coverage or failed. */
+    /** Clip a viewport to the Iran extract bounds. Null means the view does not intersect Iran. */
+    suspend fun clipToRegionBox(
+        context: Context, manifestUrl: String,
+        south: Double, west: Double, north: Double, east: Double,
+    ): DoubleArray? {
+        if (south >= north || west >= east) return null
+        val r = regions(context, manifestUrl).firstOrNull {
+            it.n >= south && it.s <= north && it.e >= west && it.w <= east
+        } ?: return null
+        val s = maxOf(south, r.s)
+        val w = maxOf(west, r.w)
+        val n = minOf(north, r.n)
+        val e = minOf(east, r.e)
+        return if (s < n && w < e) doubleArrayOf(s, w, n, e) else null
+    }
+
+    /** True when the Iran extract intersecting this box is loaded; false means no coverage or failed. */
     suspend fun ensureBox(context: Context, manifestUrl: String, south: Double, west: Double, north: Double, east: Double): Boolean {
-        val r = regionFor(regions(context, manifestUrl), (south + north) / 2, (west + east) / 2) ?: return false
+        val r = regions(context, manifestUrl).firstOrNull {
+            it.n >= south && it.s <= north && it.e >= west && it.w <= east
+        } ?: return false
         return ensureRegion(context, r)
     }
 
@@ -230,20 +251,19 @@ object RoadFeatures {
     private inline fun scan(south: Double, west: Double, north: Double, east: Double, visit: (Double, Double, Char, Int) -> Unit) {
         val sets = synchronized(loaded) { loaded.values.toList() }
         val r0 = rowOf(south); val r1 = rowOf(north); val c0 = rowOf(west); val c1 = rowOf(east)
+        // Iterate loaded sparse cells, not every possible cell in the viewport. A world-scale
+        // viewport can span millions of empty 0.1-degree cells; this keeps wide-zoom queries O(data).
         for (l in sets) {
-            var r = r0
-            while (r <= r1) {
-                var c = c0
-                while (c <= c1) {
-                    l.grid[key(r, c)]?.let { bucket ->
-                        for (i in bucket) {
-                            val la = l.lat[i]; val lo = l.lng[i]
-                            if (la in south..north && lo in west..east) visit(la, lo, l.kind[i].toInt().toChar(), l.bearing[i].toInt())
-                        }
+            for ((cell, bucket) in l.grid) {
+                val row = cell shr 32
+                val col = cell.toInt().toLong()
+                if (row !in r0..r1 || col !in c0..c1) continue
+                for (i in bucket) {
+                    val la = l.lat[i]; val lo = l.lng[i]
+                    if (la in south..north && lo in west..east) {
+                        visit(la, lo, l.kind[i].toInt().toChar(), l.bearing[i].toInt())
                     }
-                    c++
                 }
-                r++
             }
         }
     }

@@ -358,7 +358,7 @@ private const val FLOCK_NUDGE_PROP = "nudge"
 private const val FLOCK_NUDGE_M = 25.0
 private const val CONTROL_NUDGE_PROP = "cnudge"
 private const val HUMPS_LAYER = "vela-speed-humps"
-private const val HUMPS_BROWSE_SHOW_ZOOM = 16.5f
+private const val HUMPS_SHOW_ZOOM = 0f // road-safety markers are not zoom-gated
 /** Browse map: lights, stop signs and crossings stay decluttered until close street zoom. */
 private const val CONTROLS_BROWSE_SHOW_ZOOM = 19.0f
 private const val TRANSIT_STOPS_SRC = "vela-transit-stops-src" // canonical GTFS stops (Transitous)
@@ -401,7 +401,7 @@ private const val OVERVIEW_REFIT_MS = 4_000
 private val OVERVIEW_HIDE_PREFIXES = listOf(
     "vela-places", "vela-ambient", "poi_", "vela-addr-", "vela-housenumber",
     "highway-name-minor", "highway-name-path", "road_one_way_arrow", "label_other", "label_village",
-    "vela-controls", "vela-flock", "vela-speedcam", "vela-transit-stops", "vela-nav-",
+    "vela-controls", "vela-speed-humps", "vela-flock", "vela-speedcam", "vela-transit-stops", "vela-nav-",
     "building-3d", "vela-ovl-",
 )
 // The veil over a camera cut: how opaque it starts and how long it takes to fade off.
@@ -1718,7 +1718,7 @@ fun NaviraMapView(
             val minZ = if (navMode) 15.4f else CONTROLS_BROWSE_SHOW_ZOOM
             (style.getLayer(CONTROLS_LAYER))?.minZoom = minZ
             (style.getLayer(CONTROLS_CLAIM_LAYER))?.minZoom = minZ
-            (style.getLayer(HUMPS_LAYER))?.minZoom = if (navMode) 15.4f else HUMPS_BROWSE_SHOW_ZOOM
+            (style.getLayer(HUMPS_LAYER))?.minZoom = HUMPS_SHOW_ZOOM
         }
         // Bus-stop icons + their name labels are browse furniture, not a driving aid — hide the
         // canonical GTFS stops layer during turn-by-turn (user drive 2026-07-14) and restore on
@@ -6573,7 +6573,7 @@ PropertyFactory.iconPadding(2f),
             Expression.stop(19f, 1.35f),
         )
         val camLayer = SymbolLayer(SPEEDCAM_LAYER, SPEEDCAM_SRC).apply {
-            setMinZoom(11f)
+            setMinZoom(0f)
             setProperties(
                 PropertyFactory.iconImage(SPEEDCAM_IMG),
                 PropertyFactory.iconSize(camSize),
@@ -10356,7 +10356,7 @@ private fun applyData(
     // up alongside the ambient dots on the browse map, so this keys on the result set alone.
     val controlsVis = if (markers.size > 1) Property.NONE else Property.VISIBLE
     if (controlsVis != lastControlsVis) {
-        listOf(CONTROLS_LAYER, CONTROLS_CLAIM_LAYER, HUMPS_LAYER).forEach { id ->
+        listOf(CONTROLS_LAYER, CONTROLS_CLAIM_LAYER).forEach { id ->
             style.getLayer(id)?.setProperties(PropertyFactory.visibility(controlsVis))
         }
         lastControlsVis = controlsVis
@@ -10398,7 +10398,7 @@ private fun applyData(
     // The browse/route floor applies to the CLUSTERED flock layer (the low-zoom face of that
     // feature; detail layers stay pinned at FLOCK_DETAIL_ZOOM) and to the speed-camera layer.
     style.getLayer(FLOCK_CLUSTER_LAYER)?.setMinZoom(if (route.isEmpty()) 13f else 11f)
-    style.getLayer(SPEEDCAM_LAYER)?.setMinZoom(if (route.isEmpty()) 13f else 11f)
+    style.getLayer(SPEEDCAM_LAYER)?.setMinZoom(0f)
 
     // ALPR/Flock cameras → icon features (identity-gated like the controls). Empty when the layer's
     // off or zoomed out, which clears the source. Two uploads per change, both built from the same

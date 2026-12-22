@@ -62,9 +62,9 @@ object OverpassTrafficSignals {
         "node[\"highway\"=\"traffic_signals\"]$where;" +
             "node[\"highway\"=\"stop\"]$where;" +
             "node[\"railway\"=\"level_crossing\"]$where;" +
-            "node[\"traffic_calming\"~\"^(bump|hump|table|cushion)$\"]$where;" +
-            "way[\"traffic_calming\"~\"^(bump|hump|table|cushion)$\"]$where;" +
-            "node[\"traffic_calming\"~\"^(bump|hump|table|cushion)$\"]$where;"
+            "node[\"traffic_calming\"~\"^(bump|hump|table|cushion|rumble_strip|dip)$\"]$where;" +
+            "way[\"traffic_calming\"~\"^(bump|hump|table|cushion|rumble_strip|dip)$\"]$where;" +
+            "node[\"traffic_calming\"~\"^(bump|hump|table|cushion|rumble_strip|dip)$\"]$where;"
 
     private fun kindOf(tags: Map<String, String>?): TrafficControl.Kind = when {
         tags?.get("highway") == "stop" -> TrafficControl.Kind.STOP

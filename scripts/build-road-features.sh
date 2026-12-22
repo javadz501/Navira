@@ -32,8 +32,8 @@ echo "→ filtering road-feature nodes"
 osmium tags-filter "$WORK/region.osm.pbf" \
   n/highway=traffic_signals,stop,speed_camera \
   n/railway=level_crossing \
-  n/traffic_calming=bump,hump,table,cushion \
-  w/traffic_calming=bump,hump,table,cushion \
+  n/traffic_calming=bump,hump,table,cushion,rumble_strip,dip \
+  w/traffic_calming=bump,hump,table,cushion,rumble_strip,dip \
   -o "$WORK/filtered.osm.pbf" --overwrite
 
 # The HIGHWAY ways, for the orientation of the road each control sits on (the app uses it to tell a

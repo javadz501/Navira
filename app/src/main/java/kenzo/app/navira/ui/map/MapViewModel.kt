@@ -9720,86 +9720,80 @@ class MapViewModel @Inject constructor(
      * inner half — panning/driving through the box triggers no refetch (spares the fair-use Overpass server);
      * only nearing the box edge refetches. Single-flight + a short settle so a flick doesn't scrape.
      */
+    /** Screen-scale clustering keeps Iran's road furniture legible at every map zoom. */
+    private fun roadFeatureClusterMeters(zoom: Double, latitude: Double): Double {
+        val cosLat = kotlin.math.cos(Math.toRadians(latitude)).coerceIn(0.05, 1.0)
+        val metersPerPixel = 156543.03392 * cosLat / Math.pow(2.0, zoom.coerceIn(0.0, 22.0))
+        return (metersPerPixel * 24.0).coerceIn(CONTROLS_CLUSTER_M, 200_000.0)
+    }
+
+    /** Iran road features are loaded from the regional bake. There is no zoom gate; low-zoom
+     *  views are screen-scale clustered. The whole-route navigation overview is the sole exception. */
     private fun refreshTrafficControls(south: Double, west: Double, north: Double, east: Double, zoom: Double) {
-        // During NAV the layer is served by the per-route corridor set (issue #248): the moving camera
-        // crossed the cached box edge constantly, and the refetch churn against sometimes-dead mirrors
-        // blinked the icons in and out. While a corridor set is loaded (key set), viewport refreshes
-        // must neither refetch NOR clear it (the nav zoom floor 15.5 sits under CONTROLS_MIN_ZOOM, so
-        // the clear branch below would blank the corridor set at highway speed). A FAILED corridor
-        // fetch leaves the key unset and this path keeps running as the fallback.
-        if (_state.value.navigating && nav.corridorControlsActive) return
-        if (zoom < CONTROLS_MIN_ZOOM) {
+        if (_state.value.inNavOverview) {
             controlsBox = null
             controlsJob?.cancel()
             if (_state.value.trafficControls.isNotEmpty()) _state.update { it.copy(trafficControls = emptyList()) }
             return
         }
-        val cLat = (south + north) / 2; val cLng = (west + east) / 2
-        controlsBox?.let { b ->
-            val insLat = (b[2] - b[0]) * 0.25; val insLng = (b[3] - b[1]) * 0.25
-            // Still comfortably inside the cached box → the drawn set already covers the view, do nothing.
-            if (cLat in (b[0] + insLat)..(b[2] - insLat) && cLng in (b[1] + insLng)..(b[3] - insLng)) return
-        }
+        if (_state.value.navigating && nav.corridorControlsActive) return
         controlsJob?.cancel()
         controlsJob = viewModelScope.launch {
             delay(350)
-            // Re-check ownership AFTER the settle, not just when the job was scheduled (user
-            // 2026-09-18: "stoplights and stop signs rendered that probably shouldn't be", off to
-            // the side of the route). A viewport settle fires as the camera swings into the drive,
-            // its 350 ms settle outlives the flip into navigation, and the write then landed on
-            // top of the route-corridor set: 28 controls along the route replaced by 99 across the
-            // whole padded box, most of them on streets the driver never touches.
+            if (_state.value.inNavOverview) return@launch
             if (_state.value.navigating && nav.corridorControlsActive) return@launch
-            val padLat = (north - south) * 0.5; val padLng = (east - west) * 0.5
-            val s = south - padLat; val n = north + padLat; val w = west - padLng; val e = east + padLng
-            // null = FETCH FAILED (fetchControlsInBox returns null on network/non-2xx, empty list only on a
-            // real empty area) or the job was canceled — either way DON'T cache the box, so the next viewport
-            // retries instead of stamping a padded "no controls here" that blanks the layer until the box edge.
-            // BAKED FIRST (issue #304): the region's road-features file, downloaded once and read from
-            // memory. Overpass only where the manifest has no region for this spot.
+            val padLat = (north - south) * 0.5
+            val padLng = (east - west) * 0.5
+            val clipped = kenzo.app.navira.data.RoadFeatures.clipToRegionBox(
+                appContext, kenzo.app.navira.core.config.NaviraLinks.roadFeaturesManifest(),
+                south - padLat, west - padLng, north + padLat, east + padLng,
+            )
+            if (clipped == null) {
+                controlsBox = null
+                if (_state.value.trafficControls.isNotEmpty()) _state.update { it.copy(trafficControls = emptyList()) }
+                return@launch
+            }
+            val s = clipped[0]; val w = clipped[1]; val n = clipped[2]; val e = clipped[3]
+            val cLat = (s + n) / 2; val cLng = (w + e) / 2
+            controlsBox?.let { box ->
+                val innerLat = (box[2] - box[0]) * 0.25
+                val innerLng = (box[3] - box[1]) * 0.25
+                if (cLat in (box[0] + innerLat)..(box[2] - innerLat) &&
+                    cLng in (box[1] + innerLng)..(box[3] - innerLng)
+                ) return@launch
+            }
             val res = when (roadFeaturesCover(s, w, n, e)) {
-                RoadCover.LOADED -> kenzo.app.navira.data.RoadFeatures.controlsInBox(s, w, n, e).also { android.util.Log.i("NaviraControls", "baked box controls=${it.size}") }
-                RoadCover.FAILED -> { android.util.Log.i("NaviraControls", "road-features download FAILED"); return@launch }
-                RoadCover.NONE -> runCatching {
-                    withContext(Dispatchers.IO) {
-                        kenzo.app.navira.core.data.OverpassTrafficSignals.fetchControlsInBox(http, s, w, n, e)
-                    }
-                }.getOrNull() ?: run {
-                    android.util.Log.i("NaviraControls", "fetch FAILED (all endpoints) z=${"%.1f".format(zoom)}")
+                RoadCover.LOADED -> withContext(Dispatchers.Default) {
+                    kenzo.app.navira.data.RoadFeatures.controlsInBox(s, w, n, e)
+                }.also { android.util.Log.i("NaviraControls", "Iran baked controls=${it.size}") }
+                RoadCover.FAILED -> {
+                    android.util.Log.i("NaviraControls", "Iran road-features download FAILED")
+                    return@launch
+                }
+                RoadCover.NONE -> withContext(Dispatchers.IO) {
+                    kenzo.app.navira.core.data.OverpassTrafficSignals.fetchControlsInBox(http, s, w, n, e)
+                } ?: run {
+                    android.util.Log.i("NaviraControls", "fallback fetch FAILED z=${"%.1f".format(zoom)}")
                     return@launch
                 }
             }
             controlsBox = doubleArrayOf(s, w, n, e)
-            // Cap what's HANDED to the map (nearest to the box center wins): a dense metro's padded box can
-            // carry 1000+ signals/stop signs, and MapLibre re-collides every handed symbol per drag frame —
-            // the same budget-GPU lesson as the ambient-POI cap (don't hand it the whole pool). 400 covers
-            // the padded box everywhere reasonable; beyond that the excess would collide off anyway.
-            // ONE glyph per intersection, like Google: OSM maps a control node per APPROACH, so a
-            // four-way stop arrived as four stop signs. Cluster per type at the same 30 m the
-            // spoken "pass the light" counting already uses (adjacent intersections on a dense
-            // grid stay separate), each cluster drawn at its centroid. Fewer allowOverlap symbols
-            // is also a straight render win.
-            // During a drive this path only runs when the route's own set has not loaded (its file
-            // failed, or is still coming). It must still draw the route's furniture and nothing
-            // else: unfiltered, every sign and light in view drew, blocks from the line, and the
-            // set was re-uploaded on every pan (user drive, Pixel 9, 2026-10-05).
-            val navPoly = _state.value.takeIf { it.navigating }?.activeRoute?.polyline
+            val navPoly = _state.value.takeIf { it.navigating && !it.inNavOverview }?.activeRoute?.polyline
+            val clusterMeters = roadFeatureClusterMeters(zoom, cLat)
             val merged = withContext(Dispatchers.Default) {
-                (if (navPoly != null) controlsOnRoute(navPoly, res) else res).groupBy { it.kind }.flatMap { (kind, group) ->
-                    kenzo.app.navira.core.data.MapDeclutter.cluster(group, CONTROLS_CLUSTER_M) { it.loc }
-                        .map { c -> kenzo.app.navira.core.data.TrafficControl(c.centroid, kind) }
+                val routeFiltered = if (navPoly != null) controlsOnRoute(navPoly, res) else res
+                routeFiltered.groupBy { it.kind }.flatMap { (kind, group) ->
+                    kenzo.app.navira.core.data.MapDeclutter.cluster(group, clusterMeters) { it.loc }
+                        .map { cluster -> kenzo.app.navira.core.data.TrafficControl(cluster.centroid, kind) }
                 }
             }
-            val cLat0 = (s + n) / 2; val cLng0 = (w + e) / 2
-            val lngScale = kotlin.math.cos(Math.toRadians(cLat0))
             val kept = if (merged.size <= CONTROLS_ONSCREEN_CAP) merged else merged.sortedBy {
-                val dLat = it.loc.lat - cLat0; val dLng = (it.loc.lng - cLng0) * lngScale
+                val dLat = it.loc.lat - cLat
+                val dLng = (it.loc.lng - cLng) * kotlin.math.cos(Math.toRadians(cLat))
                 dLat * dLat + dLng * dLng
             }.take(CONTROLS_ONSCREEN_CAP)
-            // Fetch/merge visibility: like flock's diag line, "controls don't show" reports are
-            // only diagnosable when the pipeline says what it actually produced.
-            android.util.Log.i("NaviraControls", "fetched=${res.size} merged=${merged.size} kept=${kept.size}")
-            if (navPoly != null) kenzo.app.navira.diag.TripNote.add("signs: view fallback, ${kept.size} on the route of ${res.size} in view")
+            android.util.Log.i("NaviraControls", "Iran fetched=${res.size} merged=${merged.size} kept=${kept.size} z=${"%.1f".format(zoom)}")
+            if (navPoly != null) kenzo.app.navira.diag.TripNote.add("road controls: ${kept.size} shown from ${res.size} in view")
             _state.update { it.copy(trafficControls = kept) }
         }
     }
@@ -9809,7 +9803,7 @@ class MapViewModel @Inject constructor(
      *  region exists but its file could not be fetched right now (show nothing, retry later). */
     internal enum class RoadCover { LOADED, NONE, FAILED }
     private suspend fun roadFeaturesCover(s: Double, w: Double, n: Double, e: Double): RoadCover =
-        roadCoverOf(kenzo.app.navira.data.RoadFeatures.ensureBox(appContext, kenzo.app.navira.core.config.NaviraLinks.roadFeaturesManifest(), s, w, n, e), (s + n) / 2, (w + e) / 2)
+        if (kenzo.app.navira.data.RoadFeatures.ensureBox(appContext, kenzo.app.navira.core.config.NaviraLinks.roadFeaturesManifest(), s, w, n, e)) RoadCover.LOADED else RoadCover.FAILED
     private suspend fun roadFeaturesCoverRoute(poly: List<LatLng>): RoadCover =
         roadCoverOf(kenzo.app.navira.data.RoadFeatures.ensureAlong(appContext, kenzo.app.navira.core.config.NaviraLinks.roadFeaturesManifest(), poly), poly.first().lat, poly.first().lng)
     private suspend fun roadCoverOf(ok: Boolean, lat: Double, lng: Double): RoadCover =
@@ -9834,38 +9828,66 @@ class MapViewModel @Inject constructor(
     /** Fixed radar/speed cameras for the viewport (issue #229). Mirrors [refreshFlock]'s contract
      *  minus the bundled dataset: opt-in, sparse-landmark zoom floor, padded area cache, 350 ms
      *  settle, failure never cached so the next viewport retries. */
+    /** Fixed speed cameras are queried at every zoom inside Iran. Low-zoom views use
+     *  screen-scale clustering; the in-navigation whole-route overview is the sole exception. */
     private fun refreshSpeedCams(south: Double, west: Double, north: Double, east: Double, zoom: Double) {
-        if (!kenzo.app.navira.ui.SpeedCams.on.value || zoom < FLOCK_MIN_ZOOM) {
+        if (!kenzo.app.navira.ui.SpeedCams.on.value || _state.value.inNavOverview) {
             speedCamBox = null
             speedCamJob?.cancel()
             if (_state.value.speedCameras.isNotEmpty()) _state.update { it.copy(speedCameras = emptyList()) }
             return
         }
-        val cLat = (south + north) / 2; val cLng = (west + east) / 2
-        speedCamBox?.let { b ->
-            val insLat = (b[2] - b[0]) * 0.25; val insLng = (b[3] - b[1]) * 0.25
-            if (cLat in (b[0] + insLat)..(b[2] - insLat) && cLng in (b[1] + insLng)..(b[3] - insLng)) return
-        }
         speedCamJob?.cancel()
         speedCamJob = viewModelScope.launch {
             delay(350)
-            val padLat = (north - south) * 0.5; val padLng = (east - west) * 0.5
-            val s = south - padLat; val n = north + padLat; val w = west - padLng; val e = east + padLng
+            if (_state.value.inNavOverview || !kenzo.app.navira.ui.SpeedCams.on.value) return@launch
+            val padLat = (north - south) * 0.5
+            val padLng = (east - west) * 0.5
+            val clipped = kenzo.app.navira.data.RoadFeatures.clipToRegionBox(
+                appContext, kenzo.app.navira.core.config.NaviraLinks.roadFeaturesManifest(),
+                south - padLat, west - padLng, north + padLat, east + padLng,
+            )
+            if (clipped == null) {
+                speedCamBox = null
+                if (_state.value.speedCameras.isNotEmpty()) _state.update { it.copy(speedCameras = emptyList()) }
+                return@launch
+            }
+            val s = clipped[0]; val w = clipped[1]; val n = clipped[2]; val e = clipped[3]
+            val cLat = (s + n) / 2; val cLng = (w + e) / 2
+            speedCamBox?.let { box ->
+                val innerLat = (box[2] - box[0]) * 0.25
+                val innerLng = (box[3] - box[1]) * 0.25
+                if (cLat in (box[0] + innerLat)..(box[2] - innerLat) &&
+                    cLng in (box[1] + innerLng)..(box[3] - innerLng)
+                ) return@launch
+            }
             val cover = roadFeaturesCover(s, w, n, e)
             val res = when (cover) {
-                RoadCover.LOADED -> kenzo.app.navira.data.RoadFeatures.camerasInBox(s, w, n, e)
+                RoadCover.LOADED -> withContext(Dispatchers.Default) {
+                    kenzo.app.navira.data.RoadFeatures.camerasInBox(s, w, n, e)
+                }
                 RoadCover.FAILED -> null
                 RoadCover.NONE -> withContext(Dispatchers.IO) {
                     runCatching { kenzo.app.navira.core.data.OverpassSpeedCameras.fetchInBox(http, s, w, n, e) }.getOrNull()
                 }
             }
             if (res == null) {
-                diag.record("speedcam", "camera fetch failed at z${"%.1f".format(zoom)}", "box [$s,$w,$n,$e] source=${cover.name.lowercase()}")
+                diag.record("speedcam", "Iran camera fetch failed at z${"%.1f".format(zoom)}", "box [$s,$w,$n,$e] source=${cover.name.lowercase()}")
                 return@launch
             }
             speedCamBox = doubleArrayOf(s, w, n, e)
-            diag.record("speedcam", "showing ${res.size} camera(s) at z${"%.1f".format(zoom)}", if (cover == RoadCover.LOADED) "baked" else "overpass")
-            _state.update { it.copy(speedCameras = res.take(600)) }
+            val clusterMeters = roadFeatureClusterMeters(zoom, cLat)
+            val clustered = withContext(Dispatchers.Default) {
+                kenzo.app.navira.core.data.MapDeclutter.cluster(res, clusterMeters) { it.loc }
+                    .map { kenzo.app.navira.core.data.SpeedCamera(it.centroid) }
+            }
+            val kept = if (clustered.size <= CONTROLS_ONSCREEN_CAP) clustered else clustered.sortedBy {
+                val dLat = it.loc.lat - cLat
+                val dLng = (it.loc.lng - cLng) * kotlin.math.cos(Math.toRadians(cLat))
+                dLat * dLat + dLng * dLng
+            }.take(CONTROLS_ONSCREEN_CAP)
+            diag.record("speedcam", "showing ${kept.size} Iran camera marker(s) at z${"%.1f".format(zoom)}", if (cover == RoadCover.LOADED) "baked" else "overpass")
+            _state.update { it.copy(speedCameras = kept) }
         }
     }
 
