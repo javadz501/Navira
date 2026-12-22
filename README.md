@@ -4,13 +4,13 @@
 
 # Navira Maps
 
-**A privacy-conscious, open-data navigation app for Android.**
+**Open-data maps and configurable navigation for Android — with or without Google services.**
 
-Explore maps, discover places, plan journeys and navigate with live traffic or offline data — without requiring a Google account, Google Play Services or a Google Maps SDK.
+Explore places, plan multi-stop journeys and navigate with turn-by-turn guidance. Navira combines open map and place data with optional online integrations; its core map and location stack does not require Google Play Services, a Google account or the Google Maps SDK.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-[Features](#features) · [Privacy](#privacy-and-network-transparency) · [Screenshots](#screenshots) · [Install](#installation) · [Build](#building-from-source) · [Documentation](#documentation)
+[Features](#features) · [Comparison](#how-navira-compares) · [Privacy](#privacy-and-network-transparency) · [Screenshots](#screenshots) · [Install](#installation) · [Build](#building-from-source) · [Documentation](#documentation)
 
 </div>
 
@@ -20,9 +20,47 @@ Explore maps, discover places, plan journeys and navigate with live traffic or o
 
 Navira is an Android maps and navigation application that combines an OpenStreetMap-based map with rich place discovery, route planning, turn-by-turn guidance and optional online services.
 
-The application is designed to work on both standard Android devices and de-Googled systems. Its map renderer and core location functionality do not depend on Google Play Services. You can use open map data and downloaded regions without contacting Google; selected online features can use Google's public web endpoints when enabled.
+The application is designed for both standard Android devices and de-Googled systems. Map rendering and location fixes use the Android platform rather than Google Play Services. Open map data, downloaded regions and the **Use Navira without Google** mode let you browse and navigate without sending requests to Google. If you enable the relevant integrations, Google public web endpoints can provide place details, reviews, photos, Street View, driving routes and live traffic. Navira does not use the Google Maps SDK.
 
 Navira does not require an account or an application API key. Saved places, lists, search history and preferences are stored locally on the device. The app does not operate a Navira account backend or add its own analytics and telemetry.
+
+## How Navira compares
+
+Navira is not intended to be a universal replacement for every mapping app. Its defining approach is to combine open geographic data, downloadable offline resources and configurable online services, while keeping Google-dependent features optional.
+
+| Area | **Navira** | **Google Maps** | **CoMaps** | **Neshan (نشان)** |
+| --- | --- | --- | --- | --- |
+| Primary focus | Configurable Android navigation: open data, optional Google-backed discovery/routing, and offline regions | Broad mainstream maps, business discovery, reviews, Street View and traffic-aware navigation | Community-led, privacy-first, offline-focused maps and navigation | Navigation and local mapping with a strong focus on Iranian roads and driving needs |
+| Map and place data | OpenStreetMap-based map; Navira place datasets from Overture Maps, AllThePlaces and OSM; optional Google place layer | Google's global map and place ecosystem | Primarily OpenStreetMap, with community contributions and open knowledge sources | OpenStreetMap-based maps with Neshan's own services and regional coverage |
+| Google dependency | No Google Play Services or Google Maps SDK required; Google web requests are optional and can be disabled | Google service ecosystem | No Google account or Google service dependency for its core offline use | Separate service and platform model; this comparison does not assume a Google Play Services requirement |
+| Offline capability | Downloadable map, place, address and routing data; offline search and driving, walking and cycling routes where regional data is available | Downloaded areas support offline driving when the complete route is covered; live traffic and some travel modes are unavailable offline | Offline-first map browsing, search and voice navigation for driving, walking and cycling | Offers downloadable offline maps; availability of live traffic depends on connectivity |
+| Live traffic and routing | Google-backed driving route and traffic when enabled; open routers provide routes in Google-free mode, without Google's live traffic | Major strength: real-time traffic, incidents and alternate-route recommendations | Not positioned around Google's live traffic ecosystem | Major strength in Iran: traffic-aware routing and local road conditions |
+| Place discovery | Open-data place markers plus optional Google listings, reviews, photos, popular times and Street View | Particularly strong business listings, reviews, photos and Street View | Open-data points of interest; simpler place-detail ecosystem | Strong local place search and Iranian points of interest |
+| Voice and navigation | On-device neural Piper voice option, spoken street names, lane/exit guidance, rerouting and configurable road alerts | Mature turn-by-turn guidance, lane guidance and traffic alerts; availability varies by region and language | Voice announcements for driving, cycling and walking | Persian voice guidance that speaks street names; localized driving alerts |
+| Road awareness | Mapped speed cameras, speed humps, traffic lights, stop signs, crossings and community-mapped plate-camera locations; configurable alerts and selected avoidance | Traffic and incident information with broad coverage | Open map-based navigation and community data | Localized alerts for speed cameras, police checkpoints and speed bumps |
+| Transit | Public-transport planning and live/open transit data where supported; Transitous fallback when Google is disabled | Broad transit coverage in supported cities | Transit layer and directions in supported areas | Combined bus and metro routing in supported areas |
+| Personal data model | No Navira account or Navira-operated backend; saved data stays on-device. Optional third-party requests are documented and configurable | Integrated Google account features and Google's navigation-data ecosystem | Designed not to identify, track or collect personal information | Uses its own service ecosystem; consult its current privacy disclosures for details |
+
+### Where Navira is different
+
+- **A real Google-free operating mode.** Disable Google-backed search, place lookups, routing and related features, then use open data and supported open routing services. The trade-off is explicit: Google-free driving routes do not include Google's live traffic, and Google-only place details, reviews, photos and Street View are unavailable.
+- **Offline data beyond a cached basemap.** A downloaded region can include map tiles, place records, addresses and routing data. Where the required regional data is installed, Navira can search and route offline for driving, walking and cycling, with spoken guidance.
+- **A local neural navigation voice.** Navira can use its downloadable Piper voice on the device instead of relying on a remote speech service for spoken directions. Other compatible Android text-to-speech voices can also be selected.
+- **Open data and optional commercial enrichment in one interface.** Open place data can populate the map by default; Google place information can be enabled selectively rather than being the only source for map markers.
+- **Detailed road-awareness controls.** Navira combines mapped speed cameras, speed humps, traffic lights, stop signs, railway crossings and community-mapped plate-camera locations with configurable visual, vibration and spoken alerts. Coverage depends on the underlying regional data.
+- **A documented, local-first data model.** Navira has no Navira account backend, analytics or advertising SDK. Its privacy documentation identifies which third-party services receive requests when their features are enabled.
+
+### Where the alternatives may be better
+
+- **Google Maps** remains the stronger general-purpose choice for the breadth and freshness of business listings, reviews, photos, Street View, traffic coverage and Google's wider place ecosystem. Its offline maps are useful, but offline driving is limited to the downloaded area and loses live traffic and alternate routes.
+- **CoMaps** is the clearer choice when the priority is privacy by default and a fully community-led, offline-first experience. Its project states that it does not identify users, track them or collect personal information. Navira offers more optional online enrichment and configurable Google integration, which is a different privacy trade-off—not a claim that Navira collects less data than CoMaps.
+- **Neshan** has a strong Iran-specific proposition: Persian spoken navigation, local traffic-aware routing, and alerts for speed cameras, police checkpoints and speed bumps. Those are important strengths for driving in Iran. Navira's distinction is its configurable Google-free mode, downloadable open-data routing stack, local neural voice option and broader control over map and data sources; this does not imply that Navira has better live traffic or local place coverage in Iran.
+
+**In short:** choose Navira when you want control over map sources and Google connectivity, downloadable regional routing data, and configurable on-device navigation. Choose CoMaps for privacy-first offline simplicity, Google Maps for its broad global place and traffic ecosystem, or Neshan when its Iran-focused traffic and Persian navigation features best match your needs.
+
+*Comparison references: [Google Maps navigation](https://support.google.com/maps/answer/3273406), [Google Maps offline maps](https://support.google.com/maps/answer/6291838), [CoMaps](https://www.comaps.app/) and [CoMaps on Google Play](https://play.google.com/store/apps/details?id=app.comaps.google), [Neshan on Google Play](https://play.google.com/store/apps/details?id=org.rajman.neshan.traffic.tehran.navigator). Product features and regional availability can change; the Navira column describes this repository's implementation, while competitor descriptions summarize their published feature information.*
+
+---
 
 ## Features
 
@@ -102,14 +140,14 @@ Offline coverage depends on the region downloaded and the availability of source
 ### Personalization and accessibility
 
 - Light and dark themes, with optional Android wallpaper-based colors.
-- App language and navigation-instruction language settings.
+- English and Persian app interface resources, with a separately configurable navigation-instruction language and downloadable voice models.
 - Metric and imperial units, plus 12-hour and 24-hour clock formats.
 - Configurable map labels, place categories, navigation layout, alerts and voice behavior.
 - D-pad and keyboard navigation for supported interfaces and devices.
 
 ## Privacy and network transparency
 
-Navira is designed to make the source and purpose of network requests understandable. Not every feature uses the same data source, and online integrations are optional.
+Navira is designed to make the source and purpose of network requests understandable. Not every feature uses the same data source, and Google-backed integrations are optional. Google-free mode is a deliberate operating mode, not a claim that every default configuration avoids Google.
 
 | Activity | Main data source | Google request |
 | --- | --- | --- |
