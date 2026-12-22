@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy launcher: use the complete supplied logo on the full 48dp icon canvas. -->
 <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
     android:src="@drawable/navira_logo"
     android:gravity="fill" />
