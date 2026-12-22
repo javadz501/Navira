@@ -153,6 +153,7 @@ class NavStringsTest {
 
     @Test
     fun `persian generated prompts do not fall back to english templates`() {
+        assertEquals("در جست‌وجوی مسیر جدید", FaNavStrings.rerouting())
         val prompts = listOf(
             FaNavStrings.inThen("۴۰۰ متر", "به راست بپیچید"),
             FaNavStrings.startNav("به راست بپیچید"),
