@@ -14,6 +14,8 @@ changed = []
 moves = []
 for raw in filter(None, tracked):
     p = Path(raw)
+    if raw.startswith(".github/workflows/"):
+        continue
     if not p.is_file() or p.name in skip_names or p.suffix.lower() not in suffixes:
         continue
     data = p.read_bytes()
@@ -32,7 +34,6 @@ for raw in filter(None, tracked):
     value = value.replace("app/vela/", "kenzo/app/navira/")
     value = value.replace("Vela", "Navira")
     value = re.sub(r"\bvela(?=[A-Z])", "navira", value)
-    value = value.replace("vela.cronetVersion", "navira.cronetVersion")
     for token, literal in protected.items():
         value = value.replace(token, literal)
     if value != old:
