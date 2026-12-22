@@ -4,9 +4,9 @@
 # when its routing graph is downloaded.
 #
 # Run from the Actions tab → "Build offline place packs" → pick a `group` or pass explicit `ids`.
-# Race-safety is the obf-regions pattern: each region builds in its own matrix job and uploads
-# ONLY its own <id>.zip + a manifest *entry* artifact; one final `merge` job folds every entry into
-# poi-pack-manifest.json in a single upload.
+# Race-safety: each matrix job uploads its own <id>.zip plus a run-scoped temporary manifest-entry
+# asset to the catalog release. The serialized merge job downloads only this run's entries, updates
+# the manifest, then deletes the temporary assets. Unique run IDs prevent cross-run collisions.
 name: Build offline place packs
 
 on:
@@ -118,13 +118,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VELA_REPO: ${{ github.repository }}
           MANIFEST_MODE: emit
-          ENTRY_OUT: ${{ matrix.id }}.json
-        run: bash scripts/build-poi-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.pbf_url }}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: entry-${{ matrix.id }}
-          path: ${{ matrix.id }}.json
-          retention-days: 1
+          ENTRY_OUT: entry-${{ github.run_id }}-${{ matrix.id }}.json
+        run: bash scripts/build-poi-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.pbf_url }}" && gh release upload poi-packs "$ENTRY_OUT" --clobber --repo "$GITHUB_REPOSITORY"
 
   merge:
     needs: build
@@ -134,11 +129,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: entries
-          pattern: entry-*
-          merge-multiple: true
+      - name: Download this run's manifest entries from the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p entries
+          gh release download poi-packs --repo "$GITHUB_REPOSITORY" \
+            --pattern "entry-${GITHUB_RUN_ID}-*.json" --dir entries || true
       - name: Merge entries into poi-pack-manifest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -149,3 +146,7 @@ jobs:
           if [ ${#files[@]} -eq 0 ]; then echo "no region entries were built — nothing to merge"; exit 0; fi
           echo "merging ${#files[@]} entr(y/ies)"
           bash scripts/merge-poi-manifest.sh entries
+          for entry in entries/entry-${GITHUB_RUN_ID}-*.json; do
+            [ -f "$entry" ] || continue
+            gh release delete-asset poi-packs "$(basename "$entry")" --yes --repo "$GITHUB_REPOSITORY"
+          done

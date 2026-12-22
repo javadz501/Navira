@@ -1,7 +1,7 @@
 # UK fuel prices (SPEC 5.8): trims the UK government's Fuel Finder CSV with tools/build-fuel-gb.py
 # and hosts it on the `fuel-gb` release, where the app reads it for UK gas stations (Google's
 # keyless search carries no UK price). The source changes about twice a day, so this checks
-# hourly on its own cron: the one bake the conductor does not start (CLAUDE.md, Releases). A run
+# twice daily on its own cron: the one bake the conductor does not start (CLAUDE.md, Releases). A run
 # whose source has not changed spends no GitHub API request.
 #
 # The gov.uk file is tried first and answers non-UK connections, GitHub's runners among them,
@@ -13,12 +13,12 @@
 # When the newest price in the published file is over STALE_ALERT_H (36) hours old, the run opens
 # one issue on this repository; the run that next publishes fresh prices closes it. The archive
 # updates at about 09:05 and 15:05 UTC, so 36 hours is two missed updates, and the app stops
-# showing prices at 48. The run itself stays green: a red hourly run would mail every hour.
+# showing prices at 48. The run itself stays green: a red twice-daily run would mail twice a day.
 name: UK fuel prices
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23 9,15 * * *" # twice daily, shortly after the source's usual updates
   workflow_dispatch: {}
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
           summary() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
           open_alert() { gh_retry gh issue list --repo "$REPO" --state open --search "\"$ALERT_TITLE\" in:title" --json number --jq '.[0].number // empty' 2>/dev/null || true; }
           # $1: the newest price in what is published now, in unix seconds. $2: "fresh" when this
-          # run has just published. A healthy hour with nothing new makes no API request here.
+          # run has just published. A healthy check with nothing new makes no API request here.
           alert() {
             local epoch="${1:-}" age_h n
             [[ "$epoch" =~ ^[0-9]+$ ]] || return 0
@@ -127,7 +127,7 @@ jobs:
             exit 1
           }
 
-          NOTES="UK fuel prices for Vela Maps: the UK government's Fuel Finder data, from matthewgall/fuelfinder-archive, trimmed by tools/build-fuel-gb.py and checked hourly by fuel-gb.yml. Contains public sector information licensed under the Open Government Licence v3.0. Data files for the app; do not delete."
+          NOTES="UK fuel prices for Vela Maps: the UK government's Fuel Finder data, from matthewgall/fuelfinder-archive, trimmed by tools/build-fuel-gb.py and checked twice daily by fuel-gb.yml. Contains public sector information licensed under the Open Government Licence v3.0. Data files for the app; do not delete."
           if ! view_err="$(gh release view fuel-gb --repo "$REPO" --json tagName 2>&1 >/dev/null)"; then
             if grep -qi "not found" <<<"$view_err"; then
               gh_retry gh release create fuel-gb --repo "$REPO" --prerelease --target "$CELLS_RELEASE_TARGET" \

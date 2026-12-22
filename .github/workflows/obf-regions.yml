@@ -4,9 +4,9 @@
 # this catalog automatically once obf-manifest.json has entries; while it is empty the legacy
 # graph catalog keeps serving, so this workflow IS the cutover switch.
 #
-# Race-safe matrix shape (the one the retired graph bake used): each region job uploads only its own
-# <id>.obf and emits a manifest-entry artifact; one merge job folds every entry into
-# obf-manifest.json in a single upload.
+# Race-safe matrix shape: each region job uploads its own <id>.obf plus a run-scoped temporary
+# manifest-entry asset to the catalog release. The merge job downloads only this run's entries,
+# updates the selected manifest, then deletes the temporary assets.
 name: Build obf regions
 
 on:
@@ -106,13 +106,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VELA_REPO: ${{ github.repository }}
           MANIFEST_MODE: emit
-          ENTRY_OUT: ${{ matrix.id }}.json
-        run: bash scripts/build-obf-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.pbf_url }}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: entry-${{ matrix.id }}
-          path: ${{ matrix.id }}.json
-          retention-days: 1
+          ENTRY_OUT: entry-${{ github.run_id }}-${{ matrix.id }}.json
+        run: bash scripts/build-obf-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.pbf_url }}" && gh release upload obf-regions "$ENTRY_OUT" --clobber --repo "$GITHUB_REPOSITORY"
 
   merge:
     needs: build
@@ -122,11 +117,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: entries
-          pattern: entry-*
-          merge-multiple: true
+      - name: Download this run's entries from the catalog release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p entries
+          gh release download obf-regions --repo "$GITHUB_REPOSITORY" \
+            --pattern "entry-${GITHUB_RUN_ID}-*.json" --dir entries || true
       - name: Merge entries into obf-manifest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -138,3 +135,6 @@ jobs:
           if [ ${#files[@]} -eq 0 ]; then echo "no region entries were built, nothing to merge"; exit 0; fi
           echo "merging ${#files[@]} entr(y/ies)"
           bash scripts/merge-obf-manifest.sh entries
+          for entry in "${files[@]}"; do
+            gh release delete-asset obf-regions "$(basename "$entry")" --yes --repo "$GITHUB_REPOSITORY"
+          done

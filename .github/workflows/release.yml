@@ -1,33 +1,13 @@
 name: Release now
 
-# Takes main's head to a release channel in one manual run, for a build that should not wait for
-# the 10:30 UTC nightly cron or the Monday promotion:
-#   nightly  cut a nightly from main now
-#   stable   cut it, then promote that same build to stable
-#
-# It builds nothing itself. The nightly is cut by dispatching ci.yml, because the version comes
-# from ci.yml's own run counter and another workflow's counter would start at 1. The promotion is
-# promote-stable.yml, called with the tag this run cut, so the build that becomes stable is the
-# one made from the commit this run started on. Done by hand as two dispatches, a promotion sent
-# before the new nightly existed promoted the previous day's build.
-#
-# `sha`, when given, must be main's head: the run stops if main has moved since the release was
-# asked for. `whats_new` is the hand-written list that leads a stable's notes.
+# Manually cuts a Nightly from the current main head without waiting for the monthly schedule.
+# This workflow cannot publish or promote a Stable release.
 
 on:
   workflow_dispatch:
     inputs:
-      channel:
-        description: "nightly: cut a nightly from main now. stable: cut it and promote it."
-        type: choice
-        options: [nightly, stable]
-        default: nightly
       sha:
         description: "The commit main must be at (optional). The run stops if main is elsewhere."
-        type: string
-        default: ''
-      whats_new:
-        description: "stable only: the What's new list that leads the notes, one '- ' line per item (optional)."
         type: string
         default: ''
 
@@ -101,21 +81,13 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Nightly ${TAG} is cut from ${GITHUB_SHA:0:9}." >> "$GITHUB_STEP_SUMMARY"
 
-  promote:
-    if: inputs.channel == 'stable'
-    needs: cut
-    uses: ./.github/workflows/promote-stable.yml
-    with:
-      tag: ${{ needs.cut.outputs.tag }}
-      whats_new: ${{ inputs.whats_new }}
-
   fdroid:
-    # The F-Droid index rebuilds when CI or the weekly promotion finishes, but not after this
-    # run: the CI it started and the promotion it called were made with the workflow token,
+    # The F-Droid index rebuilds after this manual Nightly cut. The CI dispatch is made with
+    # the workflow token,
     # whose events start no other workflow. A dispatch is the one event that token may send.
-    # Without it 0.5.2426 was the stable for hours while the index still offered 0.4.
-    needs: [cut, promote]
-    if: ${{ always() && needs.cut.result == 'success' && (needs.promote.result == 'success' || needs.promote.result == 'skipped') }}
+    # Without it the F-Droid index can lag behind the just-published Nightly.
+    needs: cut
+    if: needs.cut.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Rebuild the F-Droid index

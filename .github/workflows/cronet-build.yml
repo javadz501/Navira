@@ -7,7 +7,7 @@ name: Cronet runtime
 # compiled. scripts/build-cronet-aar.sh does the packing, the same script CI falls back to when the
 # release does not have the pinned version yet.
 #
-# Weekly it publishes the current Android stable, so the AAR is waiting when the claimed Chrome
+# Monthly it checks and publishes the current Android stable, so the AAR is waiting when the claimed Chrome
 # major moves; switching the app to it is a one-line bump of `vela.cronetVersion`.
 
 on:
@@ -18,7 +18,7 @@ on:
         required: false
         default: ''
   schedule:
-    - cron: '20 6 * * 1'
+    - cron: '20 6 1 * *' # monthly, 1st at 06:20 UTC
 
 permissions:
   contents: write

@@ -1,6 +1,6 @@
 name: Security checks
 
-# Three checks that run on GitHub's machines, not on anyone's laptop:
+# Three checks that run monthly or on relevant source changes, not on anyone's laptop:
 #   scan          a static scan of the app's source for known insecure Android patterns
 #                 (mobsfscan), reported to the repository's code scanning page.
 #   sbom          exports the bill of materials (SBOM) from GitHub's dependency graph, which
@@ -25,7 +25,7 @@ on:
   pull_request:
     branches: [ main ]
   schedule:
-    - cron: '20 7 * * 3'
+    - cron: '20 7 1 * *' # monthly, 1st at 07:20 UTC
   workflow_dispatch:
 
 permissions:
@@ -76,12 +76,6 @@ jobs:
             sleep $((try * 60))
           done
           echo "::warning::GitHub did not produce the bill of materials this run."
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vela-sbom
-          path: vela-sbom.spdx.json
-          retention-days: 90
-          if-no-files-found: ignore
 
   review:
     if: github.event_name == 'pull_request'

@@ -2,7 +2,7 @@ name: Review feed probe
 
 # On-demand probe of Google's review feed (qv9Egd) from a clean GitHub machine: fresh IP, fresh
 # session, nothing on the maintainer's phones or connection. Runs on a push to the feed-probe
-# branch or by hand. Prints one FEEDPROBE line per reply and uploads the raw replies, so a reply
+# branch or by hand. Prints one FEEDPROBE line per reply and keeps raw reply files in the job workspace, so a reply
 # the parser cannot read can be studied. See core/src/test/.../ReviewFeedProbeTest.kt.
 
 on:
@@ -51,10 +51,3 @@ jobs:
           { echo "### Review feed probe"; echo; echo '```'; grep -ho 'FEEDPROBE|[^<]*' "$f" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           grep -ho 'FEEDPROBE|[^<]*' "$f" 2>/dev/null || true
 
-      - name: Upload raw replies
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: feed-probe-replies
-          path: core/build/feed-probe/
-          if-no-files-found: warn

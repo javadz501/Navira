@@ -5,15 +5,14 @@ name: Reach snapshot
 # starts counting from zero. None of it is telemetry - it is a byproduct of hosting files, counted
 # whether anyone looks or not - but it is gone unless somebody writes it down on the day.
 #
-# Weekly, into docs/stats (which CI's paths-ignore skips, so this never builds an APK or cuts a
+# Monthly, into docs/stats (which CI's paths-ignore skips, so this never builds an APK or cuts a
 # nightly). docs/stats/README.md says how to read the files without fooling yourself.
 
 on:
   schedule:
-    # Monday 06:20 UTC, two hours BEFORE flock-cameras.yml re-bakes at 08:17 and resets its
-    # counters. Those two assets are the only measure of reach that sees every channel (see
-    # docs/stats/README.md); snapshot them while they still hold the whole week.
-    - cron: "20 6 * * 1"
+    # 1st of each month at 06:20 UTC, before flock-cameras.yml re-bakes at 08:17
+    # and resets its counters. Snapshot the previous month's reach before that reset.
+    - cron: "20 6 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -40,7 +39,7 @@ jobs:
           # A week with no change at all is possible (and is itself information), but an empty
           # commit is not worth a line in the history.
           if git diff --cached --quiet; then
-            echo "nothing moved this week"
+            echo "nothing moved this month"
             exit 0
           fi
           git commit -m "Reach snapshot for $(date -u +%Y-%m-%d)"

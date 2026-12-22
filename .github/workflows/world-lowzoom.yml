@@ -98,12 +98,6 @@ jobs:
             echo "cheap. Decide the zoom line against this number."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "size: $BYTES bytes"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: world-lowzoom
-          path: /tmp/world-z*.pmtiles
-          if-no-files-found: error
-          retention-days: 7
       - name: Publish to the basemap-tiles release
         # Onto the EXISTING basemap release under a fixed name, deliberately NOT as a manifest row:
         # it is the floor under the pick, not a region anybody chooses from a list. The app has the

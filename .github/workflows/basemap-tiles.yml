@@ -187,10 +187,9 @@ jobs:
             --argjson sizeMb "$(echo "scale=2; $SIZE/1000000" | bc)" --argjson bbox "$BBOX" --argjson rev "$REV" \
             --argjson delta "$DELTA" \
             '{id:$id,name:$name,url:$url,sizeMb:$sizeMb,bbox:$bbox,rev:$rev} + (if $delta == null then {} else {delta:$delta} end)' > "entries/${{ matrix.id }}.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: basemap-entry-${{ matrix.id }}
-          path: entries/
+          ENTRY_ASSET="entry-${GITHUB_RUN_ID}-${{ matrix.id }}.json"
+          cp "entries/${{ matrix.id }}.json" "$ENTRY_ASSET"
+          gh release upload basemap-tiles "$ENTRY_ASSET" --clobber --repo "$GITHUB_REPOSITORY"
 
   manifest:
     needs: bake
@@ -200,12 +199,13 @@ jobs:
     # joins, and every cancellation is a failure email; the merge derives from the release.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          pattern: basemap-entry-*
-          path: entries
-          merge-multiple: true
+      - name: Download this run's manifest entries from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p entries
+          gh release download basemap-tiles --repo "$GITHUB_REPOSITORY" \
+            --pattern "entry-${GITHUB_RUN_ID}-*.json" --dir entries || true
       - name: Rebuild basemap-manifest.json from the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -215,3 +215,7 @@ jobs:
           # cancelled merge left out.
           mkdir -p entries
           bash scripts/merge-basemap-manifest.sh entries
+          for entry in entries/entry-${GITHUB_RUN_ID}-*.json; do
+            [ -f "$entry" ] || continue
+            gh release delete-asset basemap-tiles "$(basename "$entry")" --yes --repo "$GITHUB_REPOSITORY"
+          done

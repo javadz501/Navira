@@ -1,16 +1,12 @@
 name: CI
 
-# Three channels (2026-08-07). Pushes to main and canary BUILD + TEST only (the APK
-# rides as a workflow artifact) - a push no longer mints a release, so a burst of
-# pushes can never spam the release page again. The NIGHTLY prerelease is cut once
-# a day by the cron below (skipped when main has not moved since the last nightly),
-# or on demand via workflow_dispatch when a fix genuinely cannot wait for the cron.
-# The weekly promote-stable workflow still flips the newest nightly to stable.
-# canary is the working branch: batches assemble there and merge to main when ready.
+# Upstream-tracking main publishes Nightly only. Scheduled Nightly builds run monthly;
+# code pushes still build and test, but never publish a release. Stable releases belong
+# exclusively to the custom Navira branch workflow. Canary remains build-only.
 on:
   schedule:
-    # Daily nightly cut, 10:30 UTC. Publishes only if main moved since the last v0.* tag.
-    - cron: '30 10 * * *'
+    # Monthly Nightly cut, on the 1st at 10:30 UTC, only when main has moved.
+    - cron: '30 10 1 * *'
   workflow_dispatch:
     inputs:
       force:
@@ -198,13 +194,6 @@ jobs:
           -PmaptilerKey=${{ secrets.MAPTILER_KEY }}
           ${{ vars.ABI_SPLITS == 'true' && '-PabiSplits' || '' }}
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vela-maps-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
       - name: Publish canary build (rolling release)
         # The canary CHANNEL: every push to the canary branch replaces the single APK on the
         # fixed-tag `canary` release. Not a v0.* tag on purpose - the nightly/stable queries,
@@ -254,26 +243,25 @@ jobs:
           gh_retry publish_canary
 
       - name: Publish nightly (prerelease)
-        # The nightly channel: ONE prerelease per day from the cron (or an on-demand
+        # The nightly channel: ONE prerelease per month from the cron (or an on-demand
         # dispatch for an urgent fix), never per push. Obtainium users who want nightlies
         # turn on "include prereleases"; everyone else keeps tracking the latest stable
-        # release, which the weekly promote-stable workflow produces by flipping the
-        # newest nightly to a full release (same APK, no rebuild; nothing checks its health).
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        # release, which is managed independently by the custom Navira branch workflow.
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Nothing new since the last nightly -> no release (the cron fires daily
+          # Nothing new since the last nightly -> no release (the cron fires monthly
           # regardless; force=true on a manual dispatch overrides for a same-code recut).
           LAST="$(git tag -l 'v0.[0-9]*' --sort=-v:refname | head -n1)"
           if [ -n "$LAST" ] && \
              [ "$(git rev-parse "${LAST}^{commit}")" = "$(git rev-parse HEAD)" ] && \
              [ "${{ github.event.inputs.force || 'false' }}" != "true" ]; then
-            echo "main has not moved since $LAST - no nightly today."
+            echo "main has not moved since $LAST - no Nightly this month."
             exit 0
           fi
           # The cron skips a main that moved only in docs, the website or repo metadata (the
-          # weekly reach snapshot cut identical nightlies). A dispatch always cuts.
+          # monthly reach snapshot cut identical nightlies). A dispatch always cuts.
           if [ -n "$LAST" ] && [ "${{ github.event_name }}" = "schedule" ] && \
              ! bash scripts/app-changed.sh "$LAST" HEAD; then
             echo "only docs or the website changed since $LAST - no nightly today."
@@ -296,7 +284,7 @@ jobs:
           # The title and the first line say NIGHTLY: the release page listed nightlies and
           # stables with the same "Vela 0.5.N" title and only the prerelease badge apart, and the
           # in-app What's new dialog shows the body verbatim, so people could not tell which
-          # channel they were reading (user 2026-09-21). promote-stable.yml retitles and rewrites.
+          # channel they were reading (user 2026-09-21). Stable publication is handled only by the Navira branch.
           NOTES="$(printf 'Nightly build.\n\nWhat'\''s changed in %s\n\n%s\n\n%s\n' "$VER" "$LOG" "$COMPARE")"
           source scripts/gh-retry.sh
           publish_nightly() {
@@ -314,11 +302,11 @@ jobs:
       - name: Prune old nightlies (stables are kept for good)
         # STABLES ARE NEVER DELETED. They are the changelog, they are what somebody bisecting a
         # regression needs to install, and their download counters are the only measure of reach
-        # this project has - a deleted release takes its counter with it. One a week at about a
+        # this project has - a deleted release takes its counter with it. One a month at about a
         # hundred megabytes is nothing beside the data catalogs this repo already hosts.
         #
-        # Nightlies keep a rolling thirty, which is a month of bisect range and a month for the
-        # weekly reach snapshot (docs/stats) to record one before it goes.
+        # Nightlies keep a rolling thirty monthly releases, about 2.5 years of bisect range and
+        # monthly reach snapshots (docs/stats) before an old Nightly is pruned.
         #
         # The FULL list of app releases, newest first (scripts/app-releases.sh): an earlier version
         # used `gh release list --limit 200` and never saw past the newest 200, so hundreds of

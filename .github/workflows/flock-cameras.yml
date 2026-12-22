@@ -2,13 +2,13 @@ name: Flock cameras
 
 # Re-bake the DeFlock/OSM ALPR surveillance-camera dataset and re-host it on the `flock-cameras` release so
 # the app refreshes it WITHOUT an app update (FlockCameras.refresh reads the manifest and downloads a newer
-# version). Weekly is plenty - DeFlock grows steadily, not by the hour. The `flock-cameras` release is an
+# version). Monthly is sufficient - DeFlock grows steadily, not by the hour. The `flock-cameras` release is an
 # INFRA release (fixed tag, prerelease): never delete it (the app's manifest URL points at its assets, and
 # the nightly prune only ever touches `v0.*`).
 
 on:
   schedule:
-    - cron: '17 8 * * 1'   # Mondays 08:17 UTC
+    - cron: '17 8 1 * *'   # 1st of each month, 08:17 UTC
   workflow_dispatch:
 
 concurrency: flock-cameras
@@ -70,7 +70,7 @@ jobs:
           set -euo pipefail
           if ! gh release view flock-cameras >/dev/null 2>&1; then
             gh release create flock-cameras --prerelease --title "Flock camera dataset" \
-              --notes "Baked DeFlock / OSM ALPR camera dataset for on-device use (map layer + route camera counts). Auto-refreshed weekly by the Flock cameras workflow. INFRA release - do not delete."
+              --notes "Baked DeFlock / OSM ALPR camera dataset for on-device use (map layer + route camera counts). Auto-refreshed monthly by the Flock cameras workflow. INFRA release - do not delete."
           fi
           gh release upload flock-cameras app/src/main/assets/flock_cameras.bin --clobber
           gh release upload flock-cameras flock-manifest.json --clobber

@@ -6,9 +6,9 @@
 # Run from Actions → "Build building overlays" → pass `ids` (e.g. "delaware andorra") or tick `all`.
 # Regions come from tools/overlay-regions.json — add a line there to build something not listed.
 #
-# Race-safety: each region builds in its own matrix job and uploads ONLY its own <id>.pmtiles + a manifest
-# *entry* artifact. One final `merge` job folds every entry into building-overlay-manifest.json in a single
-# upload, so parallel jobs can't clobber it. The concurrency group also serializes whole runs.
+# Race-safety: each matrix job publishes its own PMTiles plus a run-scoped temporary manifest-entry
+# asset to the catalog release. The serialized merge job downloads only this run's entries, updates
+# the manifest, then deletes the temporary assets. Unique run IDs prevent cross-run collisions.
 name: Build building overlays
 
 on:
@@ -91,16 +91,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VELA_REPO: ${{ github.repository }}
           MANIFEST_MODE: emit
-          ENTRY_OUT: ${{ matrix.id }}.json
+          ENTRY_OUT: entry-${{ github.run_id }}-${{ matrix.id }}.json
           SOURCE: ${{ matrix.source }}
           LOCATION: ${{ matrix.location }}
           QKPREFIX: ${{ matrix.qkprefix }}
-        run: bash scripts/build-overlay-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.url }}" "${{ matrix.bbox }}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: entry-${{ matrix.id }}
-          path: ${{ matrix.id }}.json
-          retention-days: 1
+        run: bash scripts/build-overlay-region.sh "${{ matrix.id }}" "${{ matrix.name }}" "${{ matrix.url }}" "${{ matrix.bbox }}" && gh release upload building-overlays "$ENTRY_OUT" --clobber --repo "$GITHUB_REPOSITORY"
 
   merge:
     needs: build
@@ -115,11 +110,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: entries
-          pattern: entry-*
-          merge-multiple: true
+      - name: Download this run's entries from the catalog release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p entries
+          gh release download building-overlays --repo "$GITHUB_REPOSITORY" \
+            --pattern "entry-${GITHUB_RUN_ID}-*.json" --dir entries || true
       - name: Merge entries into building-overlay-manifest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -130,3 +127,6 @@ jobs:
           if [ ${#files[@]} -eq 0 ]; then echo "no region entries were built — nothing to merge"; exit 0; fi
           echo "merging ${#files[@]} entr(y/ies)"
           bash scripts/merge-overlay-manifest.sh entries
+          for entry in "${files[@]}"; do
+            gh release delete-asset building-overlays "$(basename "$entry")" --yes --repo "$GITHUB_REPOSITORY"
+          done
