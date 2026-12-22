@@ -808,7 +808,9 @@ class MapViewModel @Inject constructor(
         _state.update { it.copy(voiceMuted = !spokenDirections) }
         val savedSpeed = voicePrefs.getFloat("voice_speed", calibration.current().defaultVoiceSpeed)
         voice.setRate(savedSpeed) // relay the saved rate to the AOSP TTS engine at startup
-        voice.setVolume(voicePrefs.getFloat("voice_volume", 1.0f).coerceIn(0.0f, 1.0f)) // + the guidance volume (issue #245)
+        val savedVoiceVolume = voicePrefs.getFloat("voice_volume", 1.0f).coerceIn(0.0f, 1.0f)
+        voicePrefs.edit().putFloat("voice_volume", savedVoiceVolume).apply()
+        voice.setVolume(savedVoiceVolume) // 0-100% guidance volume (issue #245)
         // Spoken directions persist independently from audible navigation alerts.
         voicePrefs.registerOnSharedPreferenceChangeListener(voicePrefListener)
         val installedVoices = NaviraPiper.installedVoiceIds(appContext)
