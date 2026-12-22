@@ -4,7 +4,7 @@
 
 # Navira Maps
 
-**Open-data maps and configurable navigation for Android — with or without Google services.**
+**Open-data maps and configurable navigation for Android - with or without Google services.**
 
 Explore places, plan multi-stop journeys and navigate with turn-by-turn guidance. Navira combines open map and place data with optional online integrations; its core map and location stack does not require Google Play Services, a Google account or the Google Maps SDK.
 
@@ -53,7 +53,7 @@ Navira is not intended to be a universal replacement for every mapping app. Its 
 ### Where the alternatives may be better
 
 - **Google Maps** remains the stronger general-purpose choice for the breadth and freshness of business listings, reviews, photos, Street View, traffic coverage and Google's wider place ecosystem. Its offline maps are useful, but offline driving is limited to the downloaded area and loses live traffic and alternate routes.
-- **CoMaps** is the clearer choice when the priority is privacy by default and a fully community-led, offline-first experience. Its project states that it does not identify users, track them or collect personal information. Navira offers more optional online enrichment and configurable Google integration, which is a different privacy trade-off—not a claim that Navira collects less data than CoMaps.
+- **CoMaps** is the clearer choice when the priority is privacy by default and a fully community-led, offline-first experience. Its project states that it does not identify users, track them or collect personal information. Navira offers more optional online enrichment and configurable Google integration, which is a different privacy trade-off-not a claim that Navira collects less data than CoMaps.
 - **Neshan** has a strong Iran-specific proposition: Persian spoken navigation, local traffic-aware routing, and alerts for speed cameras, police checkpoints and speed bumps. Those are important strengths for driving in Iran. Navira's distinction is its configurable Google-free mode, downloadable open-data routing stack, local neural voice option and broader control over map and data sources; this does not imply that Navira has better live traffic or local place coverage in Iran.
 
 **In short:** choose Navira when you want control over map sources and Google connectivity, downloadable regional routing data, and configurable on-device navigation. Choose CoMaps for privacy-first offline simplicity, Google Maps for its broad global place and traffic ecosystem, or Neshan when its Iran-focused traffic and Persian navigation features best match your needs.
@@ -246,6 +246,6 @@ The application also includes third-party components and assets under their resp
 
 <div align="center">
 
-**Navira — maps, places and navigation with control over your data.**
+**Navira - maps, places and navigation with control over your data.**
 
 </div>
