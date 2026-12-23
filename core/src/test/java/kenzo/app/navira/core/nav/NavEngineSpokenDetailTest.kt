@@ -68,6 +68,24 @@ class NavEngineSpokenDetailTest {
         assertTrue(prompt, prompt.startsWith("In 130"))
     }
 
+    @Test fun `Persian prompts announce the measured distance after a skipped GPS threshold`() {
+        kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.forLanguageTag("fa-IR"))
+        try {
+            SpokenDetail.mode = SpokenDetail.Mode.BRIEF
+            val r = turn
+            var state = NavState()
+            for (m in 0..1300 step 10) {
+                state = NavEngine.update(r, state, east(m.toDouble()), speedMps = 10.0, bearingDeg = 90.0).first
+            }
+            val events = NavEngine.update(r, state, east(1370.0), speedMps = 10.0, bearingDeg = 90.0).second
+            val prompt = events.filterIsInstance<NavEvent.Speak>().single().text
+            assertTrue(prompt, prompt.contains("۱۳۰ متر"))
+            assertTrue(prompt, !prompt.contains("۱۵۰ متر"))
+        } finally {
+            kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.ENGLISH)
+        }
+    }
+
     @Test fun `brief says a turn once, near, without the street, and still buzzes at it`() {
         SpokenDetail.mode = SpokenDetail.Mode.BRIEF
         val (said, buzzes) = approach(turn, 10.0)

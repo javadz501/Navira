@@ -627,7 +627,7 @@ object NavEngine {
                 (!isArrive || dtn > ARRIVE_RADIUS_M * 2)
             ) {
                 spoken = setOf(0, 1)
-                val sayM = round10(dtn).coerceAtLeast(10.0)
+                val sayM = spokenPromptDistance(dtn, band)
                 val line = when {
                     isArrive -> nav().destinationWillBe(arriveLeft)
                     // An exit keeps its number and road: that is what the sign overhead says.
@@ -658,7 +658,7 @@ object NavEngine {
                 // Speak the REAL distance: entering a short step used to announce the literal
                 // threshold ("In 400 meters" for a turn 40 m away) — and both bands fired
                 // back-to-back. One prompt per update, larger bands silently consumed.
-                val sayM = round10(dtn).coerceAtLeast(10.0)
+                val sayM = spokenPromptDistance(dtn, band)
                 val instruction = when {
                     isArrive -> nav().destinationWillBe(arriveLeft)
                     // spokenSign drops the secondary sign destinations for SPEECH (the banner keeps
@@ -781,7 +781,7 @@ object NavEngine {
         if (stop != null && stopCuedAt != stop.atM && !offRoute && events.none { it is NavEvent.Speak }) {
             val toStop = stop.atM - traveled
             if (toStop <= nearM && toStop > ARRIVE_RADIUS_M * 2) {
-                val sayM = round10(toStop).coerceAtLeast(10.0)
+                val sayM = spokenPromptDistance(toStop, nearM)
                 events += NavEvent.Speak(nav().inThen(spokenDistance(sayM, imperial), nav().stopAhead(stop.label, stopLeft)))
                 stopCuedAt = stop.atM
             }
@@ -1129,6 +1129,13 @@ object NavEngine {
         fun route(m: Maneuver) = nav().signParts(m.spokenInstruction()).firstNotNullOfOrNull { routeKey(it) }
         val r = route(next)
         return if (r != null && r == route(cur)) nav().repeatShort(text) else short(next, text)
+    }
+
+    /** Persian prompts use the measured distance; keep the established threshold wording for English. */
+    private fun spokenPromptDistance(actualM: Double, thresholdM: Double): Double {
+        val measuredPersian = kenzo.app.navira.core.i18n.NavStringsRegistry.current().locale.language == "fa"
+        val meters = if (!measuredPersian && actualM >= thresholdM * 0.85) thresholdM else round10(actualM)
+        return meters.coerceAtLeast(10.0)
     }
 
     /** A distance phrased for SPEECH, honoring the imperial/metric preference — now localized via the
