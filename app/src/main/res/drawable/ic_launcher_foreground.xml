@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetLeft="18dp"
-    android:insetTop="18dp"
-    android:insetRight="18dp"
-    android:insetBottom="18dp">
-    <bitmap
-        android:src="@drawable/navira_logo"
-        android:gravity="fill" />
-</inset>
+<!-- The supplied square WebP is fully opaque: fill the adaptive foreground canvas so its
+     background layer cannot leave the unwanted teal frame around the launcher artwork. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/navira_logo"
+    android:gravity="fill" />

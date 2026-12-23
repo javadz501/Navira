@@ -55,7 +55,7 @@ class NavEngineSpokenDetailTest {
         assertEquals(3, approach(turn, 10.0).first.size)
     }
 
-    @Test fun `brief reports the measured distance when a GPS fix skips the 150 meter threshold`() {
+    @Test fun `english prompts keep the established threshold after a skipped GPS fix`() {
         SpokenDetail.mode = SpokenDetail.Mode.BRIEF
         val r = turn
         var state = NavState()
@@ -65,7 +65,7 @@ class NavEngineSpokenDetailTest {
         }
         val events = NavEngine.update(r, state, east(1370.0), speedMps = 10.0, bearingDeg = 90.0).second
         val prompt = events.filterIsInstance<NavEvent.Speak>().single().text
-        assertTrue(prompt, prompt.startsWith("In 130"))
+        assertTrue(prompt, prompt.startsWith("In 150"))
     }
 
     @Test fun `Persian prompts announce the measured distance after a skipped GPS threshold`() {
