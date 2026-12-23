@@ -51,9 +51,22 @@ class NavStringsTest {
             "از میدان خارج شوید و وارد مسیر «خیابان آزادی» شوید",
             FaNavStrings.phrase("exit roundabout", null, "خیابان آزادی", null, null, null),
         )
+        assertEquals("وارد میدان شوید", FaNavStrings.phrase("roundabout", null, null, null, null, null))
         assertEquals(
-            "وارد میدان شوید و از دومین خروجی خارج شوید",
+            "وارد میدان شوید و از مسیر اول خارج شوید",
+            FaNavStrings.phrase("roundabout", null, null, null, null, 1),
+        )
+        assertEquals(
+            "وارد میدان شوید و از مسیر دوم خارج شوید",
             FaNavStrings.phrase("roundabout", null, null, null, null, 2),
+        )
+        assertEquals(
+            "وارد میدان شوید و از مسیر سوم خارج شوید",
+            FaNavStrings.phrase("roundabout", null, null, null, null, 3),
+        )
+        assertEquals(
+            "وارد میدان شوید و از مسیر شماره ۴ خارج شوید",
+            FaNavStrings.phrase("rotary", null, null, null, null, 4),
         )
         assertEquals(
             "سر دو راهی، راه سمت راست را به‌سمت «مرکز شهر» بگیرید",
