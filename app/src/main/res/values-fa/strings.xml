@@ -78,6 +78,13 @@
     <string name="nav_hold_controls">توقف موقت یا بی‌صدا</string>
     <string name="nav_maneuver_continue">ادامه دهید</string>
     <string name="nav_overview">نمای کلی مسیر</string>
+    <string name="nav_other_routes">مسیرهای دیگر</string>
+    <string name="nav_current_route">مسیر فعلی</string>
+    <string name="nav_alternative_route">مسیر جایگزین %1$d</string>
+    <string name="nav_routes_loading">در حال پیدا کردن مسیرها از موقعیت فعلی…</string>
+    <string name="nav_no_alternates">مسیر جایگزینی پیدا نشد</string>
+    <string name="nav_wait_for_gps">در انتظار موقعیت معتبر GPS</string>
+    <string name="nav_route_stale">مسیر تغییر کرده است؛ دوباره مسیرهای جایگزین را جست‌وجو کنید.</string>
     <string name="nav_pause">توقف موقت</string>
     <string name="nav_paused">متوقف‌شده</string>
     <string name="nav_precise_allow">اجازه موقعیت دقیق</string>

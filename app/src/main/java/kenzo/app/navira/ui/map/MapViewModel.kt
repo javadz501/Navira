@@ -54,6 +54,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -231,6 +234,7 @@ data class MapUiState(
     val loadingDetails: Boolean = false, // the lazy WebView detail fetch (popular times etc.) is in flight
     val routes: List<Route> = emptyList(),
     val activeRoute: Route? = null,
+    val navAlternativesLoading: Boolean = false,
     // ALPR/Flock cameras counted near each route option (index-aligned with `routes`), for the route
     // picker's opt-in "passes N cameras" badge. Empty when the alert is off or not yet computed.
     val flockOnRoute: List<Int> = emptyList(),
@@ -6592,8 +6596,126 @@ class MapViewModel @Inject constructor(
     /** Pick one of the alternate routes (drawn grayed on the map / listed in the
      *  directions panel) as the active one. A provisional Google alternate (polyline + ETA only) is
      *  NAMED here — the moment you pick it — so its turn-by-turn is ready by the time you hit Start. */
+    fun findNavAlternatives() {
+        val s = _state.value
+        val current = navSession.state.value.route ?: return
+        if (!s.navigating || s.replaying || s.demoDriving || s.travelMode == TravelMode.TRANSIT) return
+        val origin = s.myLocation
+        if (origin == null || s.myLocationStale || s.navStarved || (s.myAccuracyM != null && s.myAccuracyM > 100f)) {
+            showStatus(appContext.getString(R.string.nav_wait_for_gps))
+            return
+        }
+        val dest = destination ?: current.polyline.lastOrNull() ?: return
+        val remainingStops = navSession.remainingRouteStops()
+        val stopLocations = remainingStops.map { it.location }
+        val generation = ++navAlternativesGeneration
+        navAlternativesJob?.cancel()
+        navAlternativesBaseRoute = current
+        _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = true) }
+
+        navAlternativesJob = viewModelScope.launch {
+            try {
+                var from = origin
+                var fetched: List<Route> = emptyList()
+                var attempt = 0
+                while (attempt < 2) {
+                    fetched = withTimeoutOrNull(35_000L) {
+                        dataSource.directions(
+                            from, dest, s.travelMode, stopLocations,
+                            s.avoidTolls, s.avoidHighways, s.avoidFerries,
+                        )
+                    }.orEmpty()
+                    val latest = _state.value.myLocation
+                    if (attempt == 0 && latest != null && latest.distanceTo(from) > 100.0) {
+                        from = latest
+                        attempt++
+                        continue
+                    }
+                    break
+                }
+
+                if (generation != navAlternativesGeneration || !_state.value.navigating ||
+                    navSession.state.value.route !== current
+                ) return@launch
+
+                val named = coroutineScope {
+                    fetched.map { candidate ->
+                        async { if (candidate.provisional) nameIfNeeded(candidate) else candidate }
+                    }.awaitAll()
+                }
+
+                val latest = _state.value.myLocation
+                if (generation != navAlternativesGeneration || !_state.value.navigating ||
+                    navSession.state.value.route !== current || latest == null || latest.distanceTo(from) > 120.0
+                ) return@launch
+
+                val alternatives = mutableListOf<Route>()
+                for (candidate in named) {
+                    if (candidate.provisional || candidate.abbreviatedSteps || candidate.polyline.size < 2 ||
+                        candidate.maneuvers.isEmpty() ||
+                        candidate.polyline.first().distanceTo(from) > 500.0 ||
+                        candidate.polyline.last().distanceTo(dest) > 250.0
+                    ) continue
+                    if (stopLocations.isNotEmpty() &&
+                        kenzo.app.navira.core.nav.NavEngine.stopMarks(candidate, stopLocations).any { it == null }
+                    ) continue
+                    val duplicatesCurrent = kenzo.app.navira.core.nav.SavedRoutes.sameWay(current.polyline, candidate.polyline) &&
+                        kenzo.app.navira.core.nav.SavedRoutes.sameWay(candidate.polyline, current.polyline)
+                    if (duplicatesCurrent) continue
+                    val duplicate = alternatives.any { existing ->
+                        kenzo.app.navira.core.nav.SavedRoutes.sameWay(existing.polyline, candidate.polyline) &&
+                            kenzo.app.navira.core.nav.SavedRoutes.sameWay(candidate.polyline, existing.polyline)
+                    }
+                    if (!duplicate) alternatives += candidate
+                }
+
+                if (generation == navAlternativesGeneration && navSession.state.value.route === current) {
+                    _state.update {
+                        if (generation != navAlternativesGeneration) it
+                        else it.copy(routes = listOf(current) + alternatives, activeRoute = current, navAlternativesLoading = false)
+                    }
+                    if (alternatives.isEmpty()) showStatus(appContext.getString(R.string.nav_no_alternates))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                if (generation == navAlternativesGeneration) {
+                    _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = false) }
+                    showStatus(appContext.getString(R.string.nav_no_alternates))
+                }
+            } finally {
+                if (generation == navAlternativesGeneration) {
+                    _state.update { it.copy(navAlternativesLoading = false) }
+                }
+            }
+        }
+    }
+
     fun selectRoute(index: Int) {
-        val picked = _state.value.routes.getOrNull(index) ?: return
+        val snapshot = _state.value
+        val picked = snapshot.routes.getOrNull(index) ?: return
+        if (snapshot.navigating) {
+            val current = navSession.state.value.route ?: return
+            if (picked === current) return
+            if (navAlternativesBaseRoute !== current) {
+                showStatus(appContext.getString(R.string.nav_route_stale))
+                return
+            }
+            val loc = snapshot.myLocation ?: return
+            navAlternativesGeneration++
+            navAlternativesJob?.cancel()
+            if (navSession.selectAlternateRoute(picked, loc)) {
+                navAlternativesBaseRoute = null
+                val adopted = navSession.state.value.route ?: picked
+                _state.update { st ->
+                    val routes = st.routes.map { if (it === picked) adopted else it }
+                    st.copy(routes = routes, activeRoute = adopted, navAlternativesLoading = false)
+                }
+            } else {
+                showStatus(appContext.getString(R.string.nav_route_stale))
+            }
+            return
+        }
         _state.update { it.copy(activeRoute = picked) }
         if (!picked.provisional) return
         namingJob?.cancel()
@@ -6610,6 +6732,9 @@ class MapViewModel @Inject constructor(
     }
 
     private var namingJob: kotlinx.coroutines.Job? = null
+    private var navAlternativesJob: Job? = null
+    private var navAlternativesGeneration = 0L
+    private var navAlternativesBaseRoute: Route? = null
 
     /** Turn a provisional route's placeholder steps into real named turn-by-turn (map-matched / snapped
      *  on-device). Its own polyline endpoints are the origin + destination. Best-effort. */
@@ -7474,7 +7599,14 @@ class MapViewModel @Inject constructor(
         }
         nav.startNav()
     }
-    fun stopNav() = nav.stopNav()
+    fun stopNav() {
+        navAlternativesGeneration++
+        navAlternativesJob?.cancel()
+        navAlternativesJob = null
+        navAlternativesBaseRoute = null
+        _state.update { it.copy(navAlternativesLoading = false) }
+        nav.stopNav()
+    }
     fun onNavPanned() = nav.onNavPanned()
     fun recenterNav() = nav.recenterNav()
     fun navOverview() = nav.navOverview()

@@ -344,6 +344,8 @@ fun MapScreen(
     // Bumped by the in-nav Overview button; NaviraMapView fits the whole route on each bump.
     var navOverviewTick by remember { mutableStateOf(0) }
     var navRecenterTick by remember { mutableStateOf(0) }
+    var navAlternativesOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(state.navigating) { if (!state.navigating) navAlternativesOpen = false }
     // Coming back from picture-in-picture re-centers the drive: the surface changed size twice
     // under the follow camera, and whatever that did to it, the driver expects to land back on
     // the arrow (user 2026-09-13).
@@ -699,7 +701,7 @@ fun MapScreen(
     // search overlay is up over an engaged map. Order: cancel map-pick → disengage map →
     // close search → peel nav/route/place/results.
     BackHandler(
-        enabled = mapEngaged || searchOpen || state.showSteps || state.navigating || state.transitNav != null || state.areaPicking ||
+        enabled = mapEngaged || searchOpen || state.showSteps || state.navigating || navAlternativesOpen || state.transitNav != null || state.areaPicking ||
             state.directionsOpen || state.activeRoute != null || state.routes.isNotEmpty() ||
             state.selected != null || state.drawing != null ||
             state.results.isNotEmpty(),
@@ -711,6 +713,7 @@ fun MapScreen(
             state.transitNav != null -> vm.endTransitNav()
             state.pickOnMap != null -> vm.cancelChooseOnMap()
             altsOpen && state.directionsOpen && !searchOpen && !state.navigating && !state.showSteps && !state.editingStops -> altsOpen = false
+            navAlternativesOpen && state.navigating -> navAlternativesOpen = false
             // Disengage map control only when nothing more prominent is open (a sheet /
             // search / route sitting on top should peel first).
             mapEngaged && !searchOpen && !state.showSteps && !state.navigating &&
@@ -1677,6 +1680,15 @@ fun MapScreen(
                     .popIn()
                     .onGloballyPositioned { navFabTopPx.intValue = it.boundsInWindow().top.toInt() },
             ) {
+                kenzo.app.navira.ui.nav.NavFab(
+                    onClick = {
+                        navAlternativesOpen = true
+                        vm.findNavAlternatives()
+                        vm.navOverview()
+                        navOverviewTick++
+                    },
+                    modifier = Modifier.dpadHighlight(CircleShape),
+                ) { Icon(Sym.AltRoute, contentDescription = stringResource(R.string.nav_other_routes)) }
                 // Whole-route overview (Google's fly-over): camera only, the drive keeps
                 // navigating; Re-center (above, it appears the moment this detaches the
                 // camera) glides straight back into the follow.
@@ -1715,6 +1727,66 @@ fun MapScreen(
                     },
                     modifier = Modifier.dpadHighlight(CircleShape),
                 ) { Icon(Sym.Search, contentDescription = stringResource(R.string.place_search_along_route)) }
+            }
+        }
+
+        if (state.navigating && navAlternativesOpen && state.results.isEmpty() && !state.showSteps && !state.editingStops) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 96.dp, bottom = navBarClearance + 72.dp)
+                    .widthIn(max = 420.dp)
+                    .heightIn(min = 88.dp, max = 250.dp),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState())) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.nav_other_routes), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { navAlternativesOpen = false }) {
+                            Icon(Sym.Close, contentDescription = null)
+                        }
+                    }
+                    if (state.navAlternativesLoading) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Text(stringResource(R.string.nav_routes_loading), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (!state.navAlternativesLoading && state.routes.size <= 1) {
+                        Text(stringResource(R.string.nav_no_alternates), style = MaterialTheme.typography.bodySmall)
+                    }
+                    state.routes.forEachIndexed { index, route ->
+                        val active = route === state.activeRoute
+                        TextButton(
+                            onClick = {
+                                if (!active) vm.selectRoute(index)
+                                navAlternativesOpen = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        if (active) stringResource(R.string.nav_current_route)
+                                        else stringResource(R.string.nav_alternative_route, index),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        formatDistance(route.distanceMeters) + " · " +
+                                            formatDuration(route.durationInTrafficSeconds ?: route.durationSeconds),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                if (active) Text("✓", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -4052,8 +4124,9 @@ private fun MapSurface(
             listOfNotNull(state.directionsOrigin?.location ?: state.myLocation) +
                 state.directionsWaypoints.map { it.location } + listOfNotNull(state.selected?.location)
         } else emptyList(),
-        // Grayed, tappable alternates (Google-style) — only off-nav, with a chooser up.
-        alternates = if (state.navigating) emptyList() else run {
+        // Grayed, tappable alternates: the directions chooser off-nav, or the live alternatives
+        // chooser during navigation. The active route is omitted from this list.
+        alternates = if (state.navigating && !navAlternativesOpen) emptyList() else run {
             val activeIdx = state.routes.indexOf(state.activeRoute)
             state.routes.mapIndexedNotNull { i, r ->
                 if (i != activeIdx && r.polyline.size >= 2) i to r.polyline else null
@@ -4072,14 +4145,21 @@ private fun MapSurface(
             mapDark -> "#7C9FE0|#0E2247"
             else -> "#7FA9F0|#3566C4"
         },
-        onSelectAlternate = vm::selectRoute,
+        onSelectAlternate = { index ->
+            vm.selectRoute(index)
+            if (state.navigating) navAlternativesOpen = false
+        },
         // Every route wears its time on the map, placed where it runs apart from the others;
-        // tapping a bubble picks that route. Both choosers (the classic one since 2026-09-17).
-        routeBubbles = if (state.directionsOpen && !state.navigating && state.routes.size > 1 &&
-            state.travelMode != kenzo.app.navira.core.model.TravelMode.TRANSIT
+        // tapping a bubble picks that route. The live chooser uses the same detailed bubbles.
+        routeBubbles = if (((state.directionsOpen && !state.navigating) || (state.navigating && navAlternativesOpen)) &&
+            state.routes.size > 1 && state.travelMode != kenzo.app.navira.core.model.TravelMode.TRANSIT
         ) {
-            remember(state.routes, state.activeRoute, altsOpen) {
-                routeBubblesFor(state.routes, state.routes.indexOf(state.activeRoute).coerceAtLeast(0), detailed = altsOpen)
+            remember(state.routes, state.activeRoute, altsOpen, navAlternativesOpen) {
+                routeBubblesFor(
+                    state.routes,
+                    state.routes.indexOf(state.activeRoute).coerceAtLeast(0),
+                    detailed = altsOpen || navAlternativesOpen,
+                )
             }
         } else emptyList(),
         // ROUTE CHOOSER: only the trip's own points draw. The rest of the search results are

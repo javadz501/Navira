@@ -165,6 +165,12 @@ class NavStringsTest {
     }
 
     @Test
+    fun `route selection confirmation is localized`() {
+        assertEquals("Selected route activated", EnNavStrings.routeSelected())
+        assertEquals("مسیر انتخاب‌شده فعال شد", FaNavStrings.routeSelected())
+    }
+
+    @Test
     fun `persian long road actions keep enter and exit verbs and split into speech clauses`() {
         val spoken = FaNavStrings.expandForSpeech("وارد میدان شوید و از مسیر دوم خارج شوید")
         assertEquals("وارد میدان شوید، سپس از مسیر دوم خارج شوید.", spoken)

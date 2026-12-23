@@ -319,6 +319,13 @@
     <string name="settings_import">Import</string>
     <string name="settings_data_privacy_hint">Navira talks to Google\'s public endpoints straight from this device: no backend, no account, no API key. Google sees your IP, query and map area, not who you are.</string>
     <string name="nav_overview">Route overview</string>
+    <string name="nav_other_routes">Other routes</string>
+    <string name="nav_current_route">Current route</string>
+    <string name="nav_alternative_route">Alternative route %1$d</string>
+    <string name="nav_routes_loading">Finding routes from your current location…</string>
+    <string name="nav_no_alternates">No alternative routes found</string>
+    <string name="nav_wait_for_gps">Waiting for a current GPS fix</string>
+    <string name="nav_route_stale">The route changed. Search for alternatives again.</string>
     <string name="settings_map_places">Places on the map</string>
     <string name="settings_house_numbers">House numbers</string>
     <string name="settings_house_numbers_near">Only when zoomed right in</string>

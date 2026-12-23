@@ -87,6 +87,9 @@ interface NavStrings {
     /** Spoken when navigation begins — EN "Starting navigation. <first instruction>". */
     fun startNav(firstInstruction: String): String
 
+    /** Spoken after the driver chooses one of the live route alternatives. */
+    fun routeSelected(): String = "Selected route activated"
+
     /** Spoken as each intermediate stop is passed — EN "You've reached <label>" (blank → "your stop"). */
     fun reachedStop(label: String): String
 
@@ -467,6 +470,7 @@ object FaNavStrings : NavStrings by EnNavStrings {
         null -> "مقصد در پیش روی شماست"
     }
     override fun startNav(firstInstruction: String): String = "مسیریابی آغاز شد. " + firstInstruction
+    override fun routeSelected(): String = "مسیر انتخاب‌شده فعال شد"
     override fun reachedStop(label: String): String = if (label.isBlank()) "به ایستگاه رسیدید" else "به " + label + " رسیدید"
     override fun stopAhead(label: String, left: Boolean?): String {
         val name = label.ifBlank { "ایستگاه شما" }

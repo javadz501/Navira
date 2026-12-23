@@ -2958,7 +2958,7 @@ fun NaviraMapView(
     // ends it (`overviewLive`, cleared by those handlers). Keyed on the polyline too, so a
     // reroute refits the NEW route; a polyline change while the overview is not live is ignored
     // (the tick is the user's request, the polyline key is not).
-    LaunchedEffect(navOverviewTick, routePolyline) {
+    LaunchedEffect(navOverviewTick, routePolyline, alternates) {
         val fresh = overviewTickSeen[0] != navOverviewTick
         overviewTickSeen[0] = navOverviewTick
         if (navOverviewTick == 0 || !navMode || routePolyline.size < 2) return@LaunchedEffect
@@ -2973,6 +2973,11 @@ fun NaviraMapView(
             b.include(MLLatLng(p0.lat, p0.lng))
             for (i in indexAtMeters(cum, fromM) until routePolyline.size) b.include(MLLatLng(routePolyline[i].lat, routePolyline[i].lng))
             b.include(MLLatLng(routePolyline.last().lat, routePolyline.last().lng))
+            // Include the complete candidate lines while the live alternatives chooser is open.
+            // Their origins are the current GPS fix, not the trip's original start.
+            alternates.forEach { (_, path) ->
+                if (path.size >= 2) path.forEach { point -> b.include(MLLatLng(point.lat, point.lng)) }
+            }
             // What the fit keeps clear. Portrait: the turn card above, the bar below, the route bar
             // strip at the left, the button column at the right. Landscape: the turn card and the
             // bar are a column down the LEFT side, so the whole column is kept clear and the top

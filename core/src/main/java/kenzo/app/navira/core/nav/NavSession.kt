@@ -394,6 +394,90 @@ class NavSession @Inject constructor(
      *  VISIBLE ones: a silent detour via is routed through but is not a stop to anyone. */
     fun remainingStops(): List<NavStop> = synchronized(stopLock) { stops.drop(passedStops).filter { !it.silent } }
 
+    /** All route-constraining waypoints still ahead, including silent vias that must survive a route swap. */
+    fun remainingRouteStops(): List<NavStop> = synchronized(stopLock) { stops.drop(passedStops) }
+
+    /**
+     * Adopt a route selected from the live alternatives list. The candidate must start near the
+     * current GPS fix, reach the existing destination, and contain every remaining stop. The
+     * state and stop marks swap under the same lock used by onLocation; a generation bump makes
+     * older reroute/recheck jobs stale before they can overwrite this user choice.
+     */
+    fun selectAlternateRoute(route: Route, loc: LatLng): Boolean {
+        val before = _state.value
+        val dest = destination ?: return false
+        if (!before.navigating || before.paused || before.arrived) return false
+        if (route === before.route || route.polyline.size < 2) return false
+        if (route.polyline.first().distanceTo(loc) > 500.0) return false
+        if (route.polyline.last().distanceTo(dest) > 250.0) return false
+
+        val selected = NavEngine.withArrivalSide(route, dest)
+        val now = SystemClock.elapsedRealtime()
+        sessionGen += 1
+        rerouteJob?.cancel()
+        recheckJob?.cancel()
+        pendingLatchClear.set(false)
+
+        val adopted = synchronized(stopLock) {
+            while (true) {
+                val latest = _state.value
+                if (!latest.navigating || latest.paused || latest.arrived || latest.route !== before.route) {
+                    return@synchronized false
+                }
+                val remaining = stops.drop(passedStops)
+                val marks = NavEngine.stopMarks(selected, remaining.map { it.location })
+                if (remaining.isNotEmpty() && marks.any { it == null }) return@synchronized false
+
+                val eta = selected.durationInTrafficSeconds ?: selected.durationSeconds
+                val seed = NavState(
+                    distanceToNextManeuver = selected.maneuvers.firstOrNull()?.distanceMeters ?: 0.0,
+                    remainingDistance = selected.distanceMeters,
+                    remainingDuration = eta,
+                )
+                val first = Heading.withCardinal(selected.maneuvers.firstOrNull()?.instruction.orEmpty(), selected.polyline)
+                val updated = latest.copy(
+                    route = selected,
+                    nav = seed,
+                    maneuverText = first,
+                    remainingDistance = selected.distanceMeters,
+                    remainingDuration = eta,
+                    fasterRoute = null,
+                    fasterSavingSeconds = 0.0,
+                    nextStop = nextStop(selected, remaining, marks, 0, seed),
+                )
+                if (_state.compareAndSet(latest, updated)) {
+                    stops = remaining
+                    stopMarks = marks
+                    passedStops = 0
+                    planRoute = selected
+                    marksHeldOn = null
+                    skipHoldRoute = null
+                    skipNoted = false
+                    progressRoute = null
+                    progressM = 0.0
+                    progressAtMs = now
+                    lotLookup = null
+                    return@synchronized true
+                }
+            }
+            false
+        }
+        if (!adopted) return false
+
+        rerouteFailStreak = 0
+        rerouteDeadlineMs = REROUTE_FETCH_TIMEOUT_MS
+        lastAdoptQuick = false
+        lastSwapReason = "alternate"
+        lastRecheckMs = now
+        lastRerouteAdoptMs = now
+        lastRerouteSpokeMs = now
+        etaScale = 1.0
+        prewarmKey = null
+        voice.speak(kenzo.app.navira.core.i18n.NavStringsRegistry.current().routeSelected(), interrupt = true)
+        note("selected alternate route")
+        return true
+    }
+
     /** Replace the stops still ahead with [newRemaining] (the stops editor's Done during nav,
      *  issue #402: reorder, remove, add, then ONE replan from [loc]) and replan the drive through
      *  them. The same user-ordered reroute as [addStop]: no cooldown, no back-on-course discard,
@@ -431,18 +515,23 @@ class NavSession @Inject constructor(
                 return@launch
             }
             val marks = NavEngine.stopMarks(r, newRemaining.map { it.location })
-            synchronized(stopLock) {
-                stops = newRemaining
-                stopMarks = marks
-                passedStops = 0
-                planRoute = r
+            val planCommitted = synchronized(stopLock) {
+                if (gen != sessionGen) false
+                else {
+                    stops = newRemaining
+                    stopMarks = marks
+                    passedStops = 0
+                    planRoute = r
+                    true
+                }
             }
+            if (!planCommitted) return@launch
             lastSwapReason = swapReason
             lastRecheckMs = SystemClock.elapsedRealtime()
             lastRerouteAdoptMs = SystemClock.elapsedRealtime()
             etaScale = 1.0 // the fresh route carries fresh traffic
-            _state.update {
-                it.copy(
+            _state.update { current ->
+                if (gen != sessionGen) current else current.copy(
                     route = r,
                     nav = NavState(
                         distanceToNextManeuver = r.maneuvers.firstOrNull()?.distanceMeters ?: 0.0,
@@ -935,18 +1024,23 @@ class NavSession @Inject constructor(
             if (gains != null) {
                 lastSwapReason = "heal"
                 val marks = NavEngine.stopMarks(candidate, remainingStops.map { it.location })
-                synchronized(stopLock) {
-                    stops = remainingStops
-                    stopMarks = marks
-                    passedStops = 0
-                    planRoute = candidate
+                val planCommitted = synchronized(stopLock) {
+                    if (gen != sessionGen) false
+                    else {
+                        stops = remainingStops
+                        stopMarks = marks
+                        passedStops = 0
+                        planRoute = candidate
+                        true
+                    }
                 }
+                if (!planCommitted) return@launch
                 // A heal does not start the reroute cooldown: it lands only on a line the car is
                 // on, so a deviation right after it is real. It held a needed reroute back 8 s on
                 // a real drive.
                 etaScale = 1.0
-                _state.update {
-                    it.copy(
+                _state.update { currentState ->
+                    if (gen != sessionGen) currentState else currentState.copy(
                         route = candidate,
                         nav = NavState(
                             distanceToNextManeuver = candidate.maneuvers.firstOrNull()?.distanceMeters ?: 0.0,
@@ -1321,13 +1415,17 @@ class NavSession @Inject constructor(
             // OFFER we accept a route that couldn't include the stops (being guided beats staying
             // off-route), but we say so and KEEP the stops in the plan — their marks are null on this
             // route, and the next recheck routes through them again once the via routing recovers.
-            val marks = NavEngine.stopMarks(r, remainingStops.map { it.location })
-            synchronized(stopLock) {
-                stops = remainingStops
-                stopMarks = marks
-                passedStops = 0
-                planRoute = r
+            val planCommitted = synchronized(stopLock) {
+                if (gen != sessionGen) false
+                else {
+                    stops = remainingStops
+                    stopMarks = NavEngine.stopMarks(r, remainingStops.map { it.location })
+                    passedStops = 0
+                    planRoute = r
+                    true
+                }
             }
+            if (!planCommitted) return@launch
             if (remainingStops.isNotEmpty() && marks.any { it == null }) {
                 voice.speak(kenzo.app.navira.core.i18n.NavStringsRegistry.current().stopsNotIncluded())
                 note("reroute missing ${marks.count { it == null }}/${remainingStops.size} stops")
@@ -1354,8 +1452,8 @@ class NavSession @Inject constructor(
             lastRecheckMs = SystemClock.elapsedRealtime()
             lastRerouteAdoptMs = SystemClock.elapsedRealtime()
             etaScale = 1.0 // the fresh route carries fresh traffic
-            _state.update {
-                it.copy(
+            _state.update { currentState ->
+                if (gen != sessionGen) currentState else currentState.copy(
                     route = r,
                     nav = NavState(
                         distanceToNextManeuver = r.maneuvers.firstOrNull()?.distanceMeters ?: 0.0,
