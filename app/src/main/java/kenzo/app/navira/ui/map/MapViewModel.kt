@@ -6597,10 +6597,16 @@ class MapViewModel @Inject constructor(
      *  directions panel) as the active one. A provisional Google alternate (polyline + ETA only) is
      *  NAMED here — the moment you pick it — so its turn-by-turn is ready by the time you hit Start. */
     fun findNavAlternatives() {
-        val s = _state.value
-        val current = navSession.state.value.route ?: return
-        _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = false) }
+        val generation = ++navAlternativesGeneration
+        navAlternativesJob?.cancel()
+        navAlternativesJob = null
         navAlternativesBaseRoute = null
+        val s = _state.value
+        val current = navSession.state.value.route ?: run {
+            _state.update { it.copy(routes = emptyList(), activeRoute = null, navAlternativesLoading = false) }
+            return
+        }
+        _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = false) }
         if (!s.navigating || s.replaying || s.demoDriving || s.travelMode == TravelMode.TRANSIT) return
         val origin = s.myLocation ?: run {
             showStatus(appContext.getString(R.string.nav_wait_for_gps))
@@ -6613,8 +6619,6 @@ class MapViewModel @Inject constructor(
         val dest = destination ?: current.polyline.lastOrNull() ?: return
         val remainingStops = navSession.remainingRouteStops()
         val stopLocations = remainingStops.map { it.location }
-        val generation = ++navAlternativesGeneration
-        navAlternativesJob?.cancel()
         navAlternativesBaseRoute = current
         _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = true) }
 
@@ -9889,13 +9893,13 @@ class MapViewModel @Inject constructor(
         return (metersPerPixel * 24.0).coerceIn(CONTROLS_CLUSTER_M, 200_000.0)
     }
 
-    /** Iran road features are loaded from the regional bake. There is no zoom gate; low-zoom
-     *  views are screen-scale clustered. The whole-route navigation overview is the sole exception. */
+    /** Road controls are loaded from the regional bake or bounded Overpass fallback. The route
+     *  overview keeps the source intact so the dedicated speed-hump layer remains visible while
+     *  other control layers are hidden by NaviraMapView. */
     private fun refreshTrafficControls(south: Double, west: Double, north: Double, east: Double, zoom: Double) {
         if (_state.value.inNavOverview) {
             controlsBox = null
             controlsJob?.cancel()
-            if (_state.value.trafficControls.isNotEmpty()) _state.update { it.copy(trafficControls = emptyList()) }
             return
         }
         if (_state.value.navigating && nav.corridorControlsActive) return
@@ -9941,9 +9945,16 @@ class MapViewModel @Inject constructor(
                 RoadCover.LOADED -> withContext(Dispatchers.Default) {
                     kenzo.app.navira.data.RoadFeatures.controlsInBox(s, w, n, e)
                 }.also { android.util.Log.i("NaviraControls", "Iran baked controls=${it.size}") }
-                RoadCover.FAILED -> {
-                    android.util.Log.i("NaviraControls", "Iran road-features download FAILED")
+                RoadCover.FAILED -> if (zoom < 14.0) {
+                    android.util.Log.i("NaviraControls", "regional road-features download failed below street zoom")
                     return@launch
+                } else {
+                    withContext(Dispatchers.IO) {
+                        kenzo.app.navira.core.data.OverpassTrafficSignals.fetchControlsInBox(http, s, w, n, e)
+                    } ?: run {
+                        android.util.Log.i("NaviraControls", "regional bake and Overpass fallback FAILED")
+                        return@launch
+                    }
                 }
                 RoadCover.NONE -> withContext(Dispatchers.IO) {
                     kenzo.app.navira.core.data.OverpassTrafficSignals.fetchControlsInBox(http, s, w, n, e)

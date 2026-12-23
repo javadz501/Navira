@@ -73,6 +73,18 @@ object OverpassTrafficSignals {
         else -> TrafficControl.Kind.SIGNAL
     }
 
+    /** Nodes have lat/lon; Overpass `out center` ways carry only center.lat/center.lon. */
+    internal fun controlLocation(
+        lat: Double?,
+        lon: Double?,
+        centerLat: Double?,
+        centerLon: Double?,
+    ): LatLng? {
+        val resolvedLat = lat ?: centerLat ?: return null
+        val resolvedLon = lon ?: centerLon ?: return null
+        return LatLng(resolvedLat, resolvedLon)
+    }
+
     fun fetchControlsInBox(
         http: OkHttpClient,
         south: Double, west: Double, north: Double, east: Double,
@@ -87,9 +99,8 @@ object OverpassTrafficSignals {
             // held as a String + full JsonElement DOM cost ~5-10x the wire size in transient heap —
             // the same churn that OOM'd the flock fetch (this was its named follow-up).
             json.decodeFromStream<SignalsResp>(body.byteStream()).elements.mapNotNull { n ->
-                val lat = n.lat ?: n.center?.lat ?: return@mapNotNull null
-                val lng = n.lon ?: n.center?.lon ?: return@mapNotNull null
-                TrafficControl(LatLng(lat, lng), kindOf(n.tags))
+                val loc = controlLocation(n.lat, n.lon, n.center?.lat, n.center?.lon) ?: return@mapNotNull null
+                TrafficControl(loc, kindOf(n.tags))
             }
         }
     }
@@ -118,9 +129,8 @@ object OverpassTrafficSignals {
         val query = "[out:json][timeout:25];(${controlSelectors(around)});out center $limit;"
         return OverpassEndpoints.run(http, query) { body ->
             json.decodeFromStream<SignalsResp>(body.byteStream()).elements.mapNotNull { n ->
-                val lat = n.lat ?: return@mapNotNull null
-                val lng = n.lon ?: return@mapNotNull null
-                TrafficControl(LatLng(lat, lng), kindOf(n.tags))
+                val loc = controlLocation(n.lat, n.lon, n.center?.lat, n.center?.lon) ?: return@mapNotNull null
+                TrafficControl(loc, kindOf(n.tags))
             }
         }
     }

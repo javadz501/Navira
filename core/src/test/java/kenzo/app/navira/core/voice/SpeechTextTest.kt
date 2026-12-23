@@ -114,6 +114,20 @@ class SpeechTextTest {
         )
     }
 
+    @Test fun `Persian Piper fragments get a semicolon after words ending in consonants`() {
+        assertEquals("بپیچید;", SpeechText.terminalContour("بپیچید.", "fa_IR-amir-medium"))
+        assertEquals("بایستید;", SpeechText.terminalContour("بایستید،", "fa_IR-amir-medium"))
+        assertEquals(
+            "وارد مسیر «خیابان آزادی» شوید;",
+            SpeechText.terminalContour("وارد مسیر «خیابان آزادی» شوید.", "fa_IR-amir-medium"),
+        )
+    }
+
+    @Test fun `English Piper terminal punctuation is unchanged`() {
+        assertEquals("Turn left;", SpeechText.terminalContour("Turn left", "en_US"))
+        assertEquals("Turn left.", SpeechText.terminalContour("Turn left.", "en_US"))
+    }
+
     // --- Numbers / trailing punctuation must NOT split ---
 
     @Test fun `decimal does not split`() {

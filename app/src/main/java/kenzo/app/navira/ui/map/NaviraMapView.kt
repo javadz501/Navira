@@ -401,7 +401,7 @@ private const val OVERVIEW_REFIT_MS = 4_000
 private val OVERVIEW_HIDE_PREFIXES = listOf(
     "vela-places", "vela-ambient", "poi_", "vela-addr-", "vela-housenumber",
     "highway-name-minor", "highway-name-path", "road_one_way_arrow", "label_other", "label_village",
-    "vela-controls", "vela-speed-humps", "vela-flock", "vela-speedcam", "vela-transit-stops", "vela-nav-",
+    "vela-controls", "vela-flock", "vela-speedcam", "vela-transit-stops", "vela-nav-",
     "building-3d", "vela-ovl-",
 )
 // The veil over a camera cut: how opaque it starts and how long it takes to fade off.
@@ -6441,7 +6441,7 @@ PropertyFactory.iconPadding(2f),
             setProperties(
                 PropertyFactory.iconImage(Expression.get("icon")),
                 PropertyFactory.iconSize(controlsSize),
-                PropertyFactory.iconAllowOverlap(false),
+                PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
                 PropertyFactory.iconPadding(4f),
                 PropertyFactory.iconOffset(

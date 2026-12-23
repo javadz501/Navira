@@ -87,6 +87,26 @@ object SpeechText {
     }
 
     /**
+     * Give every Persian Piper fragment a strong terminal contour. FaNavStrings appends a full stop
+     * and clause splitting leaves commas on intermediate fragments; the existing Piper semicolon
+     * contour was found clearer on this voice, but the old alphanumeric-only check skipped both.
+     * The audio pipeline already inserts the timed clause gap, so normalizing the fragment ending
+     * does not remove the pause between clauses. English keeps its previous punctuation behavior.
+     */
+    fun terminalContour(text: String, voiceId: String?): String {
+        if (text.isBlank()) return text
+        if (voiceId?.startsWith("fa", ignoreCase = true) == true) {
+            val body = text.trimEnd().trimEnd('.', '،', '؛', '؟', '!', '?', ';')
+            val last = body.lastOrNull()
+            val endsWord = last != null && (last.isLetterOrDigit() || last in PERSIAN_CLOSERS)
+            return if (endsWord) "$body;" else text
+        }
+        return if (text.lastOrNull()?.isLetterOrDigit() == true) "$text;" else text
+    }
+
+    private val PERSIAN_CLOSERS = setOf('»', '”', '"', ')', ']', '}')
+
+    /**
      * Read 3-digit street ordinals the way people (and Google's voice) say them — "128th" → "one
      * twenty-eighth", not "one hundred and twenty-eighth", which the neural G2P mangles into a stuttery
      * "one, hundred and 28th". Only touches 3-digit ordinals (100-999); espeak reads 1-2 digit ordinals

@@ -295,6 +295,31 @@ jobs:
           test "$(jq -r '.target_commitish' "$META")" = "$GITHUB_SHA"
           jq -e '[.assets[].name] | sort == ["navira-maps-arm64.apk", "navira-maps-armv7.apk", "navira-maps-x86.apk", "navira-maps-x86_64.apk"]' "$META" >/dev/null
           echo "Verified stable release $RELEASE_TAG for $GITHUB_SHA."
+
+      - name: Keep only the latest Navira app release
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/Navira' && contains(github.event.head_commit.message, '[stable]')) ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/Navira' && inputs.force)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LIST="$RUNNER_TEMP/navira-app-releases.json"
+          if ! gh release list --limit 1000 --json tagName > "$LIST"; then
+            echo "::warning::Could not list Navira app releases; retaining the existing release history."
+            exit 0
+          fi
+          mapfile -t TAGS < <(jq -r '.[] | select(.tagName | startswith("navira-v0.")) | .tagName' "$LIST")
+          if (("${#TAGS[@]}" <= 1)); then
+            echo "Only one Navira app release exists; nothing to prune."
+            exit 0
+          fi
+          echo "Keeping ${TAGS[0]}; pruning older Navira app releases."
+          for TAG in "${TAGS[@]:1}"; do
+            echo "Deleting ${TAG}"
+            gh release delete "${TAG}" --yes --cleanup-tag || echo "::warning::Could not delete ${TAG}"
+          done
+
       - name: Publish canary build (rolling release)
         # The canary CHANNEL: every push to the canary branch replaces the single APK on the
         # fixed-tag `canary` release. Not a v0.* tag on purpose - the nightly/stable queries,

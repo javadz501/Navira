@@ -505,7 +505,9 @@ class PiperSynth @Inject constructor(
      *  swallows the last consonant ("lef", user 2026-07-06). The semicolon contour was A/B'd best
      *  on this voice (see EnNavStrings.arrived). */
     private fun render(engine: OfflineTts, frag: String, sid: Int, spd: Float): Pair<FloatArray, Int> {
-        val fragText = if (frag.lastOrNull()?.isLetterOrDigit() == true) "$frag;" else frag
+        // Persian punctuation is normalized too: FaNavStrings' final period and clause commas used
+        // to bypass the semicolon contour that keeps the final consonant audible on the Amir voice.
+        val fragText = SpeechText.terminalContour(frag, loadedVoiceId)
         val a = engine.generate(text = fragText, sid = sid, speed = spd)
         return a.samples to a.sampleRate
     }
