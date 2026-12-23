@@ -9759,12 +9759,18 @@ class MapViewModel @Inject constructor(
                 appContext, kenzo.app.navira.core.config.NaviraLinks.roadFeaturesManifest(),
                 south - padLat, west - padLng, north + padLat, east + padLng,
             )
-            if (clipped == null) {
+            // The baked road-features catalog currently covers Iran only. Outside that footprint,
+            // use the bounded Overpass fallback at street zoom instead of clearing the layer before
+            // the fallback can run. Do not issue broad world/city queries at low zoom.
+            if (clipped == null && zoom < 14.0) {
                 controlsBox = null
                 if (_state.value.trafficControls.isNotEmpty()) _state.update { it.copy(trafficControls = emptyList()) }
                 return@launch
             }
-            val s = clipped[0]; val w = clipped[1]; val n = clipped[2]; val e = clipped[3]
+            val queryBox = clipped ?: doubleArrayOf(
+                south - padLat, west - padLng, north + padLat, east + padLng,
+            )
+            val s = queryBox[0]; val w = queryBox[1]; val n = queryBox[2]; val e = queryBox[3]
             val cLat = (s + n) / 2; val cLng = (w + e) / 2
             controlsBox?.let { box ->
                 val innerLat = (box[2] - box[0]) * 0.25
@@ -9773,7 +9779,14 @@ class MapViewModel @Inject constructor(
                     cLng in (box[1] + innerLng)..(box[3] - innerLng)
                 ) return@launch
             }
-            val res = when (roadFeaturesCover(s, w, n, e)) {
+            val res = if (clipped == null) {
+                withContext(Dispatchers.IO) {
+                    kenzo.app.navira.core.data.OverpassTrafficSignals.fetchControlsInBox(http, s, w, n, e)
+                } ?: run {
+                    android.util.Log.i("NaviraControls", "outside-catalog fallback FAILED z=${"%.1f".format(zoom)}")
+                    return@launch
+                }
+            } else when (roadFeaturesCover(s, w, n, e)) {
                 RoadCover.LOADED -> withContext(Dispatchers.Default) {
                     kenzo.app.navira.data.RoadFeatures.controlsInBox(s, w, n, e)
                 }.also { android.util.Log.i("NaviraControls", "Iran baked controls=${it.size}") }
