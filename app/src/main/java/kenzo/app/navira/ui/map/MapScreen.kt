@@ -1662,7 +1662,10 @@ fun MapScreen(
         // re-center button joining the stack when panned away / previewing a step. Hidden
         // while the along-route results own the bottom slot, and while the step list is open
         // (the sheet reaches the turn banner; they would sit on top of it).
-        if (state.navigating && state.results.isEmpty() && !state.showSteps && !state.editingStops) {
+        if (state.navigating && !state.replaying && !state.demoDriving &&
+            state.travelMode != kenzo.app.navira.core.model.TravelMode.TRANSIT &&
+            state.results.isEmpty() && !state.showSteps && !state.editingStops
+        ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 // END, not centered: the hold control grows to the LEFT when its mute button slides
@@ -1758,7 +1761,9 @@ fun MapScreen(
                         }
                     }
                     if (!state.navAlternativesLoading && state.routes.size <= 1) {
-                        Text(stringResource(R.string.nav_no_alternates), style = MaterialTheme.typography.bodySmall)
+                        val emptyMessage = if (state.myLocationStale || state.navStarved) R.string.nav_wait_for_gps
+                            else R.string.nav_no_alternates
+                        Text(stringResource(emptyMessage), style = MaterialTheme.typography.bodySmall)
                     }
                     state.routes.forEachIndexed { index, route ->
                         val active = route === state.activeRoute
@@ -4065,6 +4070,16 @@ private fun MapSurface(
     // orange and red read as traffic (user 2026-10-02).
     val nonTransitRouteUp = (state.directionsOpen || state.navigating) &&
         state.travelMode != kenzo.app.navira.core.model.TravelMode.TRANSIT && state.activeRoute != null
+    val mapAlternates = remember(state.routes, state.activeRoute, state.navigating, navAlternativesOpen) {
+        if (state.navigating && !navAlternativesOpen) emptyList()
+        else {
+            val activeIdx = state.routes.indexOf(state.activeRoute)
+            state.routes.mapIndexedNotNull { i, route ->
+                if (i != activeIdx && route.polyline.size >= 2) i to route.polyline else null
+            }
+        }
+    }
+
     NaviraMapView(
         styleUri = mapStyleUri,
         myLocation = state.myLocation,
@@ -4126,12 +4141,7 @@ private fun MapSurface(
         } else emptyList(),
         // Grayed, tappable alternates: the directions chooser off-nav, or the live alternatives
         // chooser during navigation. The active route is omitted from this list.
-        alternates = if (state.navigating && !navAlternativesOpen) emptyList() else run {
-            val activeIdx = state.routes.indexOf(state.activeRoute)
-            state.routes.mapIndexedNotNull { i, r ->
-                if (i != activeIdx && r.polyline.size >= 2) i to r.polyline else null
-            }
-        },
+        alternates = mapAlternates,
         // Alternates are a faded version of the route blue with a darker outline (discussion
         // #639): the old gray read as one more road on a dense grid. "fill|edge".
         // Second pass the same day: the first fill (#A9C6F8) still read as near white on the

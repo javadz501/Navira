@@ -6599,6 +6599,8 @@ class MapViewModel @Inject constructor(
     fun findNavAlternatives() {
         val s = _state.value
         val current = navSession.state.value.route ?: return
+        _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = false) }
+        navAlternativesBaseRoute = null
         if (!s.navigating || s.replaying || s.demoDriving || s.travelMode == TravelMode.TRANSIT) return
         val origin = s.myLocation
         if (origin == null || s.myLocationStale || s.navStarved || (s.myAccuracyM != null && s.myAccuracyM > 100f)) {
@@ -6623,6 +6625,7 @@ class MapViewModel @Inject constructor(
                         dataSource.directions(
                             from, dest, s.travelMode, stopLocations,
                             s.avoidTolls, s.avoidHighways, s.avoidFerries,
+                            departBearingDeg = navSession.currentBearingDeg(),
                         )
                     }.orEmpty()
                     val latest = _state.value.myLocation
@@ -6640,8 +6643,8 @@ class MapViewModel @Inject constructor(
 
                 val named = coroutineScope {
                     fetched.map { candidate ->
-                        async { if (candidate.provisional) nameIfNeeded(candidate) else candidate }
-                    }.awaitAll()
+                        async { nameAlternativeStrict(candidate) }
+                    }.awaitAll().filterNotNull()
                 }
 
                 val latest = _state.value.myLocation
@@ -6678,7 +6681,7 @@ class MapViewModel @Inject constructor(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
                 if (generation == navAlternativesGeneration) {
                     _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = false) }
                     showStatus(appContext.getString(R.string.nav_no_alternates))
@@ -6735,6 +6738,19 @@ class MapViewModel @Inject constructor(
     private var navAlternativesJob: Job? = null
     private var navAlternativesGeneration = 0L
     private var navAlternativesBaseRoute: Route? = null
+
+    /** A live alternative is selectable only after its provisional steps have been replaced by real steps. */
+    private suspend fun nameAlternativeStrict(route: Route): Route? {
+        if (!route.provisional) return route
+        val origin = route.polyline.firstOrNull() ?: return null
+        val dest = route.polyline.lastOrNull() ?: return null
+        return runCatching {
+            dataSource.nameRoute(
+                route, origin, dest, _state.value.travelMode,
+                _state.value.avoidTolls, _state.value.avoidHighways, _state.value.avoidFerries,
+            )
+        }.getOrNull()?.takeIf { !it.provisional && !it.abbreviatedSteps && it.maneuvers.isNotEmpty() }
+    }
 
     /** Turn a provisional route's placeholder steps into real named turn-by-turn (map-matched / snapped
      *  on-device). Its own polyline endpoints are the origin + destination. Best-effort. */

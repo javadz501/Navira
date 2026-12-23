@@ -397,6 +397,9 @@ class NavSession @Inject constructor(
     /** All route-constraining waypoints still ahead, including silent vias that must survive a route swap. */
     fun remainingRouteStops(): List<NavStop> = synchronized(stopLock) { stops.drop(passedStops) }
 
+    /** Last trusted vehicle course, when available, for a live-position route request. */
+    fun currentBearingDeg(): Double? = lastBearing ?: movingCourse
+
     /**
      * Adopt a route selected from the live alternatives list. The candidate must start near the
      * current GPS fix, reach the existing destination, and contain every remaining stop. The
@@ -1077,10 +1080,16 @@ class NavSession @Inject constructor(
             // abbreviated one on the strength of an incomparable ETA).
             val plausible = candidateEta in (remaining * MIN_PLAUSIBLE_ETA_FRACTION)..(remaining * 0.9)
             if (trafficAware && candidate.hasRealSteps && saving > FASTER_THRESHOLD_S && plausible) {
+                if (gen != sessionGen) return@launch
                 note("recheck: offering faster route, saves ${saving.toInt()} s (${candidate.maneuvers.size} steps)")
-                _state.update { it.copy(fasterRoute = candidate, fasterSavingSeconds = saving) }
+                _state.update { currentState ->
+                    if (gen != sessionGen) currentState
+                    else currentState.copy(fasterRoute = candidate, fasterSavingSeconds = saving)
+                }
+                if (gen != sessionGen) return@launch
                 voice.fasterRouteChime()
                 kotlinx.coroutines.delay(FASTER_CHIME_LEAD_MS) // let the chime finish before the voice
+                if (gen != sessionGen) return@launch
                 voice.speak(
                     kenzo.app.navira.core.i18n.NavStringsRegistry.current()
                         .fasterRouteAvailable((saving / 60).toInt().coerceAtLeast(1)),
@@ -1415,11 +1424,12 @@ class NavSession @Inject constructor(
             // OFFER we accept a route that couldn't include the stops (being guided beats staying
             // off-route), but we say so and KEEP the stops in the plan — their marks are null on this
             // route, and the next recheck routes through them again once the via routing recovers.
+            val marks = NavEngine.stopMarks(r, remainingStops.map { it.location })
             val planCommitted = synchronized(stopLock) {
                 if (gen != sessionGen) false
                 else {
                     stops = remainingStops
-                    stopMarks = NavEngine.stopMarks(r, remainingStops.map { it.location })
+                    stopMarks = marks
                     passedStops = 0
                     planRoute = r
                     true
