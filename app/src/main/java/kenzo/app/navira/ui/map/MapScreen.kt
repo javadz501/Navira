@@ -1173,6 +1173,8 @@ fun MapScreen(
             navBannerBottomPx = navBannerBottomPx,
             navBarTopPx = navBarTopPx,
             navOverviewTick = navOverviewTick,
+            navAlternativesOpen = navAlternativesOpen,
+            onNavAlternativesOpenChange = { navAlternativesOpen = it },
             navRecenterTick = navRecenterTick,
             onNavRecenter = { vm.recenterNav(); navRecenterTick++ },
             screenHeightPx = screenHeightPx,
@@ -3962,6 +3964,8 @@ private fun MapSurface(
     navBannerBottomPx: Int,
     navBarTopPx: Float,
     navOverviewTick: Int,
+    navAlternativesOpen: Boolean,
+    onNavAlternativesOpenChange: (Boolean) -> Unit,
     navRecenterTick: Int,
     onNavRecenter: () -> Unit,
     screenHeightPx: Float,
@@ -4157,7 +4161,7 @@ private fun MapSurface(
         },
         onSelectAlternate = { index ->
             vm.selectRoute(index)
-            if (state.navigating) navAlternativesOpen = false
+            if (state.navigating) onNavAlternativesOpenChange(false)
         },
         // Every route wears its time on the map, placed where it runs apart from the others;
         // tapping a bubble picks that route. The live chooser uses the same detailed bubbles.

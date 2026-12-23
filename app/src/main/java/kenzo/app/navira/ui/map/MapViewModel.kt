@@ -6602,8 +6602,11 @@ class MapViewModel @Inject constructor(
         _state.update { it.copy(routes = listOf(current), activeRoute = current, navAlternativesLoading = false) }
         navAlternativesBaseRoute = null
         if (!s.navigating || s.replaying || s.demoDriving || s.travelMode == TravelMode.TRANSIT) return
-        val origin = s.myLocation
-        if (origin == null || s.myLocationStale || s.navStarved || (s.myAccuracyM != null && s.myAccuracyM > 100f)) {
+        val origin = s.myLocation ?: run {
+            showStatus(appContext.getString(R.string.nav_wait_for_gps))
+            return
+        }
+        if (s.myLocationStale || s.navStarved || (s.myAccuracyM != null && s.myAccuracyM > 100f)) {
             showStatus(appContext.getString(R.string.nav_wait_for_gps))
             return
         }
