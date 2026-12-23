@@ -401,10 +401,10 @@ object FaNavStrings : NavStrings by EnNavStrings {
         else -> ""
     }
     private fun exitOrdinal(number: Int): String = when (number) {
-        1 -> "اولین خروجی"
-        2 -> "دومین خروجی"
-        3 -> "سومین خروجی"
-        else -> "خروجی شماره " + digits(number.toString())
+        1 -> "مسیر اول"
+        2 -> "مسیر دوم"
+        3 -> "مسیر سوم"
+        else -> "مسیر شماره " + digits(number.toString())
     }
     override fun ferry(): String = "با کشتی عبور کنید"
     override fun phrase(type: String, mod: String?, road: String?, dest: String?, exitNo: String?, rbExit: Int?): String {
@@ -426,7 +426,10 @@ object FaNavStrings : NavStrings by EnNavStrings {
                 dest.isNullOrBlank() -> "سر دو راهی، مسیر مناسب را ادامه دهید"
                 else -> "سر دو راهی، راه به‌سمت «" + dest + "» را بگیرید"
             }
-            "roundabout", "rotary" -> "وارد میدان شوید" + (rbExit?.let { " و از " + exitOrdinal(it) + " خارج شوید" }.orEmpty())
+            "roundabout", "rotary" -> when (rbExit) {
+                null -> "وارد میدان شوید"
+                else -> "وارد میدان شوید و از " + exitOrdinal(rbExit) + " خارج شوید"
+            }
             "roundabout turn" -> "از میدان خارج شوید" + roadText
             "notification" -> road?.takeIf { it.isNotBlank() }?.let { "در مسیر «" + it + "» به حرکت ادامه دهید" } ?: "به مسیر ادامه دهید"
             "exit roundabout", "exit rotary" -> "از میدان خارج شوید" + roadText
