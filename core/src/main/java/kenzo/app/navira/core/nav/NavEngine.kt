@@ -627,7 +627,7 @@ object NavEngine {
                 (!isArrive || dtn > ARRIVE_RADIUS_M * 2)
             ) {
                 spoken = setOf(0, 1)
-                val sayM = (if (dtn >= band * 0.85) band else round10(dtn)).coerceAtLeast(10.0)
+                val sayM = round10(dtn).coerceAtLeast(10.0)
                 val line = when {
                     isArrive -> nav().destinationWillBe(arriveLeft)
                     // An exit keeps its number and road: that is what the sign overhead says.
@@ -658,7 +658,7 @@ object NavEngine {
                 // Speak the REAL distance: entering a short step used to announce the literal
                 // threshold ("In 400 meters" for a turn 40 m away) — and both bands fired
                 // back-to-back. One prompt per update, larger bands silently consumed.
-                val sayM = (if (dtn >= band * 0.85) band else round10(dtn)).coerceAtLeast(10.0)
+                val sayM = round10(dtn).coerceAtLeast(10.0)
                 val instruction = when {
                     isArrive -> nav().destinationWillBe(arriveLeft)
                     // spokenSign drops the secondary sign destinations for SPEECH (the banner keeps
@@ -781,7 +781,7 @@ object NavEngine {
         if (stop != null && stopCuedAt != stop.atM && !offRoute && events.none { it is NavEvent.Speak }) {
             val toStop = stop.atM - traveled
             if (toStop <= nearM && toStop > ARRIVE_RADIUS_M * 2) {
-                val sayM = (if (toStop >= nearM * 0.85) nearM else round10(toStop)).coerceAtLeast(10.0)
+                val sayM = round10(toStop).coerceAtLeast(10.0)
                 events += NavEvent.Speak(nav().inThen(spokenDistance(sayM, imperial), nav().stopAhead(stop.label, stopLeft)))
                 stopCuedAt = stop.atM
             }
