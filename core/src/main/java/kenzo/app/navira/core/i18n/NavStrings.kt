@@ -527,23 +527,14 @@ object FaNavStrings : NavStrings by EnNavStrings {
             "به سمت $1 حرکت کنید",
         )
 
-        // Entering / leaving a road feature. Rewrite the whole construction so the sentence remains
-        // grammatical; a blind replacement of "شوید" would produce broken Persian.
+        // Keep the explicit road-entry / road-exit verbs requested for turn-by-turn guidance.
+        // Add a clause boundary between consecutive actions: Piper otherwise runs long Persian
+        // imperatives together, which can blur the final consonants at the action boundary.
         spoken = spoken
-            .replace("به سمت چپ وارد پارکینگ شوید", "به پارکینگ سمت چپ بروید")
-            .replace("به سمت راست وارد پارکینگ شوید", "به پارکینگ سمت راست بروید")
-            .replace("وارد میدان شوید", "به داخل میدان بروید")
-            .replace("از میدان خارج شوید", "از میدان بیرون بروید")
+            .replace("وارد میدان شوید و از ", "وارد میدان شوید، سپس از ")
+            .replace("از میدان خارج شوید و وارد مسیر ", "از میدان خارج شوید، سپس وارد مسیر ")
+            .replace(" و وارد مسیر ", "، سپس وارد مسیر ")
             .replace("از مسیر خارج شدید", "از مسیر بیرون رفتید")
-            .replace(Regex("""وارد مسیر «([^»]+)» شوید"""), "به مسیر «$1» بروید")
-            .replace("وارد مسیر اصلی شوید", "به مسیر اصلی بروید")
-            .replace("وارد راه ورودی شوید", "به راه ورودی بروید")
-            .replace(Regex("""از (خروجی[^،؛.]*?) خارج شوید"""), "از $1 بروید")
-            .replace("خارج شوید", "بیرون بروید")
-            .replace(Regex("""وارد (پارکینگ|خیابان|جاده|مسیر|راه) شوید"""), "به $1 بروید")
-
-        // "Stop" is clearer and more consistently synthesized than the formal imperative.
-        spoken = spoken.replace("بایستید", "توقف کنید")
 
         // Collapse accidental spacing introduced by composed templates. Preserve all road-name text.
         spoken = spoken.replace(Regex("""[ \t]+"""), " ").trim()

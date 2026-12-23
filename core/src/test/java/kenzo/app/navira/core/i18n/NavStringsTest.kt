@@ -134,24 +134,24 @@ class NavStringsTest {
         assertEquals("به سمت چپ حرکت کنید.", FaNavStrings.expandForSpeech("به چپ گردش کنید"))
         assertEquals("به سمت راست حرکت کنید.", FaNavStrings.expandForSpeech("به راست بچرخید"))
         assertEquals(
-            "به داخل میدان بروید و از دومین خروجی بیرون بروید.",
-            FaNavStrings.expandForSpeech("وارد میدان شوید و از دومین خروجی خارج شوید"),
+            "وارد میدان شوید، سپس از مسیر دوم خارج شوید.",
+            FaNavStrings.expandForSpeech("وارد میدان شوید و از مسیر دوم خارج شوید"),
         )
-        assertEquals("به مسیر اصلی بروید.", FaNavStrings.expandForSpeech("وارد مسیر اصلی شوید"))
-        assertEquals("به راه ورودی بروید.", FaNavStrings.expandForSpeech("وارد راه ورودی شوید"))
+        assertEquals("وارد مسیر اصلی شوید.", FaNavStrings.expandForSpeech("وارد مسیر اصلی شوید"))
+        assertEquals("وارد راه ورودی شوید.", FaNavStrings.expandForSpeech("وارد راه ورودی شوید"))
         assertEquals(
-            "از میدان بیرون بروید و به مسیر «خیابان آزادی» بروید.",
+            "از میدان خارج شوید، سپس وارد مسیر «خیابان آزادی» شوید.",
             FaNavStrings.expandForSpeech("از میدان خارج شوید و وارد مسیر «خیابان آزادی» شوید"),
         )
         assertEquals(
-            "به پارکینگ سمت چپ بروید.",
+            "به سمت چپ وارد پارکینگ شوید.",
             FaNavStrings.expandForSpeech("به سمت چپ وارد پارکینگ شوید"),
         )
         assertEquals(
-            "از خروجی شماره ۲ به سمت «مرکز شهر» بروید.",
+            "از خروجی شماره ۲ به سمت «مرکز شهر» خارج شوید.",
             FaNavStrings.expandForSpeech("از خروجی شماره ۲ به سمت «مرکز شهر» خارج شوید"),
         )
-        assertEquals("توقف کنید.", FaNavStrings.expandForSpeech("بایستید"))
+        assertEquals("بایستید.", FaNavStrings.expandForSpeech("بایستید"))
         assertEquals("دور بزنید.", FaNavStrings.expandForSpeech("دور بزنید"))
         assertEquals("حرکت کنید.", FaNavStrings.expandForSpeech("حرکت کنید"))
         assertEquals(
@@ -159,9 +159,24 @@ class NavStringsTest {
             FaNavStrings.expandForSpeech("پس از چهارصد متر، به سمت راست بپیچید؛ مقصد در سمت چپ است."),
         )
         assertEquals(
-            "به مسیر «خیابان آزادی» بروید.",
+            "وارد مسیر «خیابان آزادی» شوید.",
             FaNavStrings.expandForSpeech("وارد مسیر «خیابان آزادی» شوید"),
         )
+    }
+
+    @Test
+    fun `persian long road actions keep enter and exit verbs and split into speech clauses`() {
+        val spoken = FaNavStrings.expandForSpeech("وارد میدان شوید و از مسیر دوم خارج شوید")
+        assertEquals("وارد میدان شوید، سپس از مسیر دوم خارج شوید.", spoken)
+        assertEquals(
+            listOf(
+                "وارد میدان شوید،" to 0.16f,
+                "سپس از مسیر دوم خارج شوید." to 0f,
+            ),
+            kenzo.app.navira.core.voice.SpeechText.speechFragments(spoken, 0.32f, 0.16f),
+        )
+        listOf("وارد مسیر اصلی شوید", "از مسیر دوم خارج شوید", "دور بزنید", "بایستید", "حرکت کنید")
+            .forEach { assertTrue("$it must keep a terminal contour", FaNavStrings.expandForSpeech(it).endsWith(".")) }
     }
 
     @Test
