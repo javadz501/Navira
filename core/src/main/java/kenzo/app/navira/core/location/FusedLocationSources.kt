@@ -103,6 +103,6 @@ class FusedLocationSources @Inject constructor(
         val fixNanos = location.elapsedRealtimeNanos
         if (fixNanos <= 0L) return false
         val ageNanos = SystemClock.elapsedRealtimeNanos() - fixNanos
-        return ageNanos in 0L..120_000_000_000L
+        return ageNanos in 0L..30_000_000_000L
     }
 }
