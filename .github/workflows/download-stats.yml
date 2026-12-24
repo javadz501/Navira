@@ -9,10 +9,6 @@ name: Reach snapshot
 # nightly). docs/stats/README.md says how to read the files without fooling yourself.
 
 on:
-  schedule:
-    # 1st of each month at 06:20 UTC, before flock-cameras.yml re-bakes at 08:17
-    # and resets its counters. Snapshot the previous month's reach before that reset.
-    - cron: "20 6 1 * *"
   workflow_dispatch:
 
 permissions:
