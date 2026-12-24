@@ -14,7 +14,7 @@ plugins {
 android.testOptions.unitTests.isReturnDefaultValues = true
 
 dependencies {
-    // Optional settings-resolution API; location fixes still come from AOSP LocationManager.
+    // GMS settings resolution is used at startup; the core module also uses GMS/HMS fused location with native fallback.
     implementation("com.google.android.gms:play-services-location:21.3.0")
     testImplementation(libs.junit) // app-module unit tests (SearchGatesTest, DiagScrubTest)
     // Android's org.json is a STUB on the unit-test classpath: every method throws "not mocked",
