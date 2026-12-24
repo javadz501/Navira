@@ -24,8 +24,6 @@ on:
       - 'site/**'
   pull_request:
     branches: [ main ]
-  schedule:
-    - cron: '20 7 1 * *' # monthly, 1st at 07:20 UTC
   workflow_dispatch:
 
 permissions:
