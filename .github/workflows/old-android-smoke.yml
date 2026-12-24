@@ -13,8 +13,6 @@ name: Old Android smoke test
 # Monthly compatibility smoke test. Stable releases are published separately from the Navira branch.
 
 on:
-  schedule:
-    - cron: '0 12 1 * *' # monthly, 1st at 12:00 UTC
   workflow_dispatch:
   push:
     branches: [old-android-smoke]
@@ -79,4 +77,3 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash scripts/old-android-smoke.sh ${{ matrix.api }}
-
