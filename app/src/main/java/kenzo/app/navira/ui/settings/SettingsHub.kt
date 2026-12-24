@@ -364,7 +364,6 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.settings_zoom_key_in to SettingsSection.NAVIGATION,
     R.string.settings_zoom_key_out to SettingsSection.NAVIGATION,
     R.string.settings_route_line_color to SettingsSection.NAVIGATION,
-    R.string.settings_turn_arrow_color to SettingsSection.NAVIGATION,
     R.string.settings_region_updates to SettingsSection.OFFLINE,
     R.string.settings_faster_auto to SettingsSection.NAVIGATION,
     R.string.settings_pause_in_bar to SettingsSection.NAVIGATION,
