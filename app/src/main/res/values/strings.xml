@@ -1573,5 +1573,5 @@
     <string name="startup_gps_message">GPS is currently off. Enable device GPS to improve positioning accuracy and navigation.</string>
     <string name="startup_accuracy_title">Google Location Accuracy</string>
     <string name="startup_accuracy_message">Google Location Accuracy may be disabled. Open Android location settings to review the available location options.</string>
-    <string name="startup_accuracy_unavailable_message">Google Play services is not available on this device. Navira cannot verify or enable Google's Location Accuracy here. You can open Android location settings to review the location options available on this phone.</string>
+    <string name="startup_accuracy_unavailable_message">Google Play services are unavailable on this device. Navira cannot check Google Location Accuracy here. You can open Android location settings to review the options available on this phone.</string>
 </resources>
