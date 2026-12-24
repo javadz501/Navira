@@ -1320,9 +1320,7 @@
     <string name="settings_puck_style_blue">Blue disc, white arrow</string>
     <string name="settings_puck_style_white">White disc, blue arrow</string>
     <string name="settings_road_label_hint">Where the name of the road you are on is shown while driving. Above the bar keeps it centered and readable for long names; under the arrow follows the arrow around.</string>
-    <string name="settings_route_line_appearance">Route Line Appearance</string>
-    <string name="settings_route_line_color">Route line color</string>
-    <string name="settings_turn_arrow_color">Turn arrow color</string>
+    <string name="settings_route_line_color">Route indicator line color</string>
     <string name="place_icon_color">Icon color</string>
     <string name="place_icon_color_title">Map icon color for %1$s</string>
     <string name="color_picker_hex">HEX color (RRGGBB)</string>
