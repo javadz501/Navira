@@ -1448,6 +1448,25 @@ fun MapScreen(
         NavigationChromeTransition(state) { state ->
         if (state.navigating) {
             NavTurnBanner(state, vm, landscapeChrome, sidePanelWidthDp) { navBannerBottomPx = it }
+            if (!navAlternativesOpen && !state.showSteps && !state.editingStops && state.results.isEmpty()) {
+                TextButton(
+                    onClick = {
+                        navAlternativesOpen = true
+                        vm.findNavAlternatives()
+                        vm.navOverview()
+                        navOverviewTick++
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(
+                            top = with(LocalDensity.current) { navBannerBottomPx.toDp() } + 4.dp,
+                            end = 16.dp,
+                        )
+                        .heightIn(min = 32.dp),
+                ) {
+                    Text(stringResource(R.string.nav_other_routes), style = MaterialTheme.typography.labelMedium)
+                }
+            }
         } else if (state.pickOnMap == null && state.transitNav == null && !state.areaPicking) {
             // (Hidden during transit step-by-step guidance too — its bottom pane owns the screen
             // with the map above it, and a floating search bar over the guided map read as
@@ -1685,15 +1704,6 @@ fun MapScreen(
                     .popIn()
                     .onGloballyPositioned { navFabTopPx.intValue = it.boundsInWindow().top.toInt() },
             ) {
-                kenzo.app.navira.ui.nav.NavFab(
-                    onClick = {
-                        navAlternativesOpen = true
-                        vm.findNavAlternatives()
-                        vm.navOverview()
-                        navOverviewTick++
-                    },
-                    modifier = Modifier.dpadHighlight(CircleShape),
-                ) { Icon(Sym.AltRoute, contentDescription = stringResource(R.string.nav_other_routes)) }
                 // Whole-route overview (Google's fly-over): camera only, the drive keeps
                 // navigating; Re-center (above, it appears the moment this detaches the
                 // camera) glides straight back into the follow.
@@ -4568,6 +4578,7 @@ private fun BoxScope.NavTurnBanner(
         onPreviewNext = { vm.previewStep((shownIdx + 1).coerceAtMost(mans?.lastIndex ?: liveStep)) },
         onPreviewPrev = { if (shownIdx - 1 <= liveStep) vm.clearPreview() else vm.previewStep(shownIdx - 1) },
         onExitPreview = vm::clearPreview,
+        onLongPress = vm::openSteps,
         // Landscape: the turn card becomes a LEFT column rather than a full-width banner
         // (issue #297). Spanning the width, it and the ETA bar left a thin horizontal
         // sliver of map between them with the puck half under the bar - the road ahead is
