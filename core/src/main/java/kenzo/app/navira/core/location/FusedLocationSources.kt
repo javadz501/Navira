@@ -63,9 +63,10 @@ class FusedLocationSources @Inject constructor(
                 trySend(location)
             }
         }
-        val request = GoogleLocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
+        val priority = if (intervalMs >= 3_000L) Priority.PRIORITY_BALANCED_POWER_ACCURACY else Priority.PRIORITY_HIGH_ACCURACY
+        val request = GoogleLocationRequest.Builder(priority, intervalMs)
             .setMinUpdateIntervalMillis((intervalMs / 2L).coerceAtLeast(500L))
-            .setWaitForAccurateLocation(intervalMs <= 1_500L)
+            .setWaitForAccurateLocation(intervalMs <= 2_500L)
             .build()
         client.requestLocationUpdates(request, callback, Looper.getMainLooper())
             .addOnFailureListener { close(it) }
@@ -91,7 +92,10 @@ class FusedLocationSources @Inject constructor(
         val request = HuaweiLocationRequest().apply {
             setInterval(intervalMs)
             setFastestInterval((intervalMs / 2L).coerceAtLeast(500L))
-            setPriority(HuaweiLocationRequest.PRIORITY_HIGH_ACCURACY)
+            setPriority(
+                if (intervalMs >= 3_000L) HuaweiLocationRequest.PRIORITY_BALANCED_POWER_ACCURACY
+                else HuaweiLocationRequest.PRIORITY_HIGH_ACCURACY,
+            )
         }
         client.requestLocationUpdates(request, callback, Looper.getMainLooper())
             .addOnFailureListener { close(it) }
