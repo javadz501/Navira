@@ -56,7 +56,6 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("vela_settings", android.content.Context.MODE_PRIVATE) }
     var routeColorMenuExpanded by remember { mutableStateOf(false) }
-    var turnArrowColorMenuExpanded by remember { mutableStateOf(false) }
     SettingsScaffold(stringResource(R.string.settings_navigation), onBack) { topRow ->
         Spacer(Modifier.height(4.dp))
         var keepAwake by remember { mutableStateOf(prefs.getBoolean("keep_screen_on_nav", true)) }
@@ -217,8 +216,6 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         }
         Hint(stringResource(R.string.settings_road_label_hint))
         GroupDivider()
-        Text(stringResource(R.string.settings_route_line_appearance), style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
         androidx.compose.foundation.layout.Box {
             SelectableRow(
                 label = stringResource(R.string.settings_route_line_color) + " · " +
@@ -241,30 +238,6 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        GroupDivider()
-        androidx.compose.foundation.layout.Box {
-            SelectableRow(
-                label = stringResource(R.string.settings_turn_arrow_color) + " · " +
-                    kenzo.app.navira.ui.RouteAppearance.turnArrowColorName(kenzo.app.navira.ui.RouteAppearance.turnArrowColor.value),
-                selected = false,
-                onClick = { turnArrowColorMenuExpanded = true },
-            )
-            DropdownMenu(
-                expanded = turnArrowColorMenuExpanded,
-                onDismissRequest = { turnArrowColorMenuExpanded = false },
-            ) {
-                kenzo.app.navira.ui.RouteAppearance.TURN_ARROW_COLORS.forEach { (name, hex) ->
-                    DropdownMenuItem(
-                        text = { Text(name) },
-                        onClick = {
-                            kenzo.app.navira.ui.RouteAppearance.setTurnArrowColor(context, hex)
-                            turnArrowColorMenuExpanded = false
-                        },
-                    )
-                }
-            }
-        }
-
         // Arrow size + colors (issue #344): bigger targets for aging eyes, and a white disc so
         // the puck does not blend into the blue route line.
         GroupDivider()
