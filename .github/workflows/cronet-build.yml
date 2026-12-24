@@ -17,9 +17,6 @@ on:
         description: 'Chrome for Android version (blank = current stable)'
         required: false
         default: ''
-  schedule:
-    - cron: '20 6 1 * *' # monthly, 1st at 06:20 UTC
-
 permissions:
   contents: write
 
