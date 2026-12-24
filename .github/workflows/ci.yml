@@ -10,9 +10,6 @@ name: CI
 # The weekly promote-stable workflow still flips the newest nightly to stable.
 # canary is the working branch: batches assemble there and merge to main when ready.
 on:
-  schedule:
-    # Daily nightly cut, 10:30 UTC. Publishes only if main moved since the last v0.* tag.
-    - cron: '30 10 * * *'
   workflow_dispatch:
     inputs:
       force:
