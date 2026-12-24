@@ -11,9 +11,6 @@ name: Regenerate baseline profile
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "15 7 2 * *" # monthly, 2nd at 07:15 UTC
-
 permissions:
   contents: write
 
