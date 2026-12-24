@@ -10,6 +10,8 @@ object RouteAppearance {
     private const val KEY_ROUTE = "route_line_color"
 
     const val DEFAULT_ROUTE_COLOR = "#007FFF"
+    private const val DEFAULT_TURN_ARROW_COLOR = "#FFFFFF"
+    private const val DARK_TURN_ARROW_COLOR = "#000000"
 
     val ROUTE_COLORS = listOf(
         "Azure" to "#007FFF",
@@ -47,7 +49,7 @@ object RouteAppearance {
         ROUTE_COLORS.firstOrNull { it.second.equals(normalize(value), ignoreCase = true) }?.first ?: "Azure"
 
     private fun turnArrowColorFor(routeHex: String): String =
-        if (routeHex == "#FFBF00" || routeHex == "#E5E4E2") "#000000" else "#FFFFFF"
+        if (routeHex == "#FFBF00" || routeHex == "#E5E4E2") DARK_TURN_ARROW_COLOR else DEFAULT_TURN_ARROW_COLOR
 
     private fun normalize(value: String?): String? {
         val raw = value?.trim()?.removePrefix("#")?.uppercase(Locale.US) ?: return null
