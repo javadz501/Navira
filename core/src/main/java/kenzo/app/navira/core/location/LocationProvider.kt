@@ -16,8 +16,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.selects.select
-import kotlinx.coroutines.selects.onAwait
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.BufferOverflow
@@ -134,12 +132,12 @@ class LocationProvider @Inject constructor(
     @SuppressLint("MissingPermission")
     private fun deviceUpdates(minIntervalMs: Long, minDistanceM: Float): Flow<Location> = channelFlow {
         for ((name, source) in fusedSources.sources(minIntervalMs)) {
-            val firstFix = CompletableDeferred<Unit>()
+            val firstOrFinished = CompletableDeferred<Boolean>()
             val finished = CompletableDeferred<Unit>()
             val job: Job = launch {
                 try {
                     source.collect { location ->
-                        if (!firstFix.isCompleted) firstFix.complete(Unit)
+                        firstOrFinished.complete(true)
                         send(location)
                     }
                 } catch (cancelled: CancellationException) {
@@ -147,15 +145,11 @@ class LocationProvider @Inject constructor(
                 } catch (error: Throwable) {
                     diag.record("location", "$name fused provider failed", error.javaClass.simpleName)
                 } finally {
+                    firstOrFinished.complete(false)
                     finished.complete(Unit)
                 }
             }
-            val gotFirstFix = withTimeoutOrNull(8_000L) {
-                select<Boolean> {
-                    firstFix.onAwait { true }
-                    finished.onAwait { false }
-                }
-            } ?: false
+            val gotFirstFix = withTimeoutOrNull(8_000L) { firstOrFinished.await() } ?: false
             if (gotFirstFix) {
                 diag.record("location", "using $name fused provider", "interval=${minIntervalMs}ms")
                 finished.await()
