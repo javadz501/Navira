@@ -155,6 +155,7 @@ fun ManeuverBanner(
     onPreviewNext: () -> Unit = {},
     onPreviewPrev: () -> Unit = {},
     onExitPreview: () -> Unit = {},
+    onLongPress: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // Swiping the banner left/right walks the upcoming steps (Google-style): the
@@ -252,8 +253,9 @@ fun ManeuverBanner(
                     else -> { latestPrev(); true }
                 }
             }
-            .then(
-                if (previewing) Modifier.clickable(onClick = onExitPreview) else Modifier.focusable(),
+            .combinedClickable(
+                onClick = { if (previewing) onExitPreview() },
+                onLongClick = onLongPress,
             ),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
