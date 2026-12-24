@@ -7,8 +7,6 @@ name: Google health
 # it says nothing about the calibration. Nothing here publishes anything.
 
 on:
-  schedule:
-    - cron: '20 14 * * *'
   workflow_dispatch:
 
 permissions:
