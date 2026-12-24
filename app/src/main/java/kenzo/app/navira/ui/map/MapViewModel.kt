@@ -7808,11 +7808,9 @@ class MapViewModel @Inject constructor(
         }
     }
 
-    /** Keep the road-ahead safety strip enabled on every navigation session. */
-    fun refreshRouteBar() {
-        settingsPrefs.edit().putBoolean("route_bar", true).apply()
-        _state.update { it.copy(routeBarEnabled = true) }
-    }
+    /** The road-ahead safety strip defaults on, but remains user-controllable. */
+    fun refreshRouteBar() =
+        _state.update { it.copy(routeBarEnabled = settingsPrefs.getBoolean("route_bar", true)) }
 
     fun refreshTripRecording() =
         _state.update {

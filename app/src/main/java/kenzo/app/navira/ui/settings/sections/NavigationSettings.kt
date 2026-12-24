@@ -82,9 +82,14 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             hint = stringResource(R.string.settings_route_picker_hint),
         )
 
-        // The road-ahead strip is always active during navigation; no opt-out can hide mapped
-        // speed humps from the side safety display.
+        var routeBar by remember { mutableStateOf(prefs.getBoolean("route_bar", true)) }
         GroupDivider()
+        ToggleRow(
+            label = stringResource(R.string.settings_route_bar),
+            checked = routeBar,
+            onCheckedChange = { routeBar = it; vm.setRouteBar(it) },
+            hint = stringResource(R.string.settings_route_bar_hint),
+        )
         // Arrows on the route at the turns ahead (issue #804), on by default.
         ToggleRow(
             label = stringResource(R.string.settings_turn_arrows),

@@ -266,9 +266,8 @@ internal class NavController(
                 }
             }
         }
-        // Flipping "Warn me out loud" on MID-DRIVE fetches the current route's cameras right away;
-        // before, the fetch only ran on a route change, so the toggle did nothing until the next
-        // reroute (review 2026-09-12). Flipping it off clears the list through the same function.
+        // Route-wide camera positions feed the side strip independently of spoken alerts.
+        // The warning preference only gates the alert, not the visible route badges.
         scope.launch {
             androidx.compose.runtime.snapshotFlow { kenzo.app.navira.ui.SpeedCams.on.value }
                 .collect {
@@ -1235,11 +1234,10 @@ internal class NavController(
     private var routeHumpMeters: List<Double> = emptyList()
     private var announcedHumps: Set<Int> = emptySet()
 
-    /** One corridor fetch of speed cameras per driven route, projected onto it for the spoken
-     *  approach warning (issue #229). No-op unless the layer AND the spoken warning are on. */
-    // Flipping "Warn me out loud" on MID-DRIVE fetches the current route's cameras right away;
-    // before, the fetch only ran on a route change, so the toggle did nothing until the next
-    // reroute (review 2026-09-12). Flipping it off clears the list through the same function.
+    /** One corridor fetch of speed cameras per driven route, projected for the route-ahead strip.
+     *  The separate spoken-warning preference only gates the alert. */
+    // The camera layer refreshes route positions; spoken warnings remain independently gated.
+    // Turning sound off never removes camera badges from the route-ahead strip.
 
     private fun refreshRouteSpeedCams(route: kenzo.app.navira.core.model.Route) {
         if (!kenzo.app.navira.ui.SpeedCams.on.value) {
@@ -1313,7 +1311,7 @@ internal class NavController(
     /** Project the plate cameras that can see this route onto it, once per driven route. The
      *  bundled dataset is in memory, so this is local work, no network. Only cameras that face
      *  along the route count ([kenzo.app.navira.data.FlockCameras.along]); ones within 40 m of each other
-     *  along the route become one announcement. No-op unless either alert is on. */
+     *  along the route become one announcement. Loads when the map layer or either alert is on. */
     private fun refreshRouteFlock(route: kenzo.app.navira.core.model.Route) {
         if (!kenzo.app.navira.ui.Flock.on.value && !kenzo.app.navira.ui.FlockNavAlert.any) {
             clearRouteFlock()
@@ -1334,13 +1332,17 @@ internal class NavController(
         // resets traveledM, so the old route's distances would point at cameras left behind).
         alertedFlock = emptySet(); routeFlockGroups = emptyList(); routeFlockMeters = emptyList()
         routeFlockJob = scope.launch {
-            // The dataset parses off the main thread at launch; a drive started in the first
-            // seconds waits for it rather than silently getting no alerts for the whole route.
-            var waited = 0
-            while (!kenzo.app.navira.data.FlockCameras.isLoaded && waited < 60) { kotlinx.coroutines.delay(1000); waited++ }
-            if (!kenzo.app.navira.data.FlockCameras.isLoaded) return@launch
+            // Load the bundled index on demand: navigation can start before its background loader.
+            kenzo.app.navira.data.FlockCameras.ensureLoaded(appContext)
+            val cams = if (kenzo.app.navira.data.FlockCameras.isLoaded) {
+                withContext(Dispatchers.Default) { kenzo.app.navira.data.FlockCameras.along(poly) }
+            } else {
+                // Only if the bundled file is unavailable, fall back to a bounded route lookup.
+                withContext(Dispatchers.IO) {
+                    runCatching { kenzo.app.navira.core.data.OverpassAlprCameras.fetchAlong(http, poly) }.getOrNull().orEmpty()
+                }
+            }
             val groups = withContext(Dispatchers.Default) {
-                val cams = kenzo.app.navira.data.FlockCameras.along(poly)
                 val cum = kenzo.app.navira.core.nav.RouteProjection.cumulative(poly)
                 val meters = cams.mapNotNull { kenzo.app.navira.core.nav.RouteProjection.alongMeters(poly, cum, it.loc, 45.0) }.sorted()
                 kenzo.app.navira.core.nav.CameraAlerts.group(meters)

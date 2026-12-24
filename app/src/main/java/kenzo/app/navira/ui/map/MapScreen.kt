@@ -400,7 +400,7 @@ fun MapScreen(
     } else 0.0
     // The width guard avoids splitting narrow windows; the physical-size fallback catches
     // 7-inch tablets and car displays that report smallestScreenWidthDp below 600 at high DPI.
-    val largeScreenNav = landscapeChrome && configuration.screenWidthDp >= 720 &&
+    val largeScreenNav = configuration.screenWidthDp >= 600 &&
         (configuration.smallestScreenWidthDp >= 600 || physicalDiagonalInches >= 7.0)
     // Mirrored into the VM too: the route-through-here press is gated on the chooser being
     // minimized (stray building taps while the full picker covered the map added stops).
