@@ -10,6 +10,9 @@
 -keep class com.huawei.hms.** { *; }
 -keep class com.huawei.location.** { *; }
 -keep class com.huawei.hianalytics.** { *; }
+-keep class com.huawei.updatesdk.** { *; }
+-keep class com.huawei.wisesecurity.ucs.** { *; }
+-keep class * extends com.huawei.hms.core.aidl.IMessageEntity { *; }
 -dontwarn com.huawei.hms.**
 
 # sherpa-onnx neural-TTS runtime (vendored AAR). Its JNI resolves the Kotlin config classes AND
