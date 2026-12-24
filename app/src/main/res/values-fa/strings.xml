@@ -1526,4 +1526,9 @@
     <string name="settings_backup_export_done">فایل پشتیبان با موفقیت ذخیره شد.</string>
     <string name="settings_backup_import_done">پشتیبان بازیابی شد. اگر بعضی تنظیمات فوراً اعمال نشدند، ناویرا را دوباره اجرا کنید.</string>
     <string name="settings_backup_failed">عملیات پشتیبان‌گیری ناموفق بود: %1$s</string>
+    <string name="startup_gps_title">فعال‌سازی GPS؟</string>
+    <string name="startup_gps_message">در حال حاضر GPS خاموش است. برای بهبود دقت موقعیت‌یابی و مسیریابی، GPS دستگاه را فعال کنید.</string>
+    <string name="startup_accuracy_title">دقت مکان‌یابی گوگل</string>
+    <string name="startup_accuracy_message">ممکن است دقت مکان‌یابی گوگل غیرفعال باشد. تنظیمات مکان‌یابی اندروید را باز کنید و گزینه‌های موجود را بررسی کنید.</string>
+    <string name="startup_accuracy_unavailable_message">سرویس‌های Google Play در این دستگاه در دسترس نیستند. Navira نمی‌تواند وجود یا وضعیت دقت مکان‌یابی گوگل را بررسی کند یا آن را فعال کند. می‌توانید تنظیمات مکان‌یابی اندروید را باز کنید و گزینه‌های موجود در این گوشی را بررسی کنید.</string>
 </resources>
