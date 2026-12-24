@@ -981,6 +981,8 @@ class MapViewModel @Inject constructor(
             val posOutlierStreak = intArrayOf(0)
             var lastAccM = Float.NaN // accuracy of the last fix the dot took, and when (issue #630)
             var lastAccRtNanos = 0L
+            // Moving navigation: 1 Hz high accuracy; stopped navigation: 2.5 s high accuracy;
+            // foreground browsing: 3 s balanced power; background browsing: suspend location requests.
             val stillnessSamples = kotlinx.coroutines.flow.flow {
                 while (true) {
                     emit(kenzo.app.navira.core.location.Stillness.still)
