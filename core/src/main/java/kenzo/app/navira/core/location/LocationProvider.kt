@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.location.Location
 import android.location.LocationListener
+import android.location.GnssStatus
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import androidx.core.content.getSystemService
 import kenzo.app.navira.core.model.LatLng
@@ -131,6 +133,7 @@ class LocationProvider @Inject constructor(
      *  broken vendor service from blocking the native GPS path indefinitely. */
     @SuppressLint("MissingPermission")
     private fun deviceUpdates(minIntervalMs: Long, minDistanceM: Float): Flow<Location> = channelFlow {
+        launch { gnssDiagnostics().collect { } }
         for ((name, source) in fusedSources.sources(minIntervalMs)) {
             val firstOrFinished = CompletableDeferred<Boolean>()
             val finished = CompletableDeferred<Unit>()
@@ -159,6 +162,46 @@ class LocationProvider @Inject constructor(
             }
         }
         nativeUpdates(minIntervalMs, minDistanceM).collect { send(it) }
+    }
+
+    /**
+     * Satellite diagnostics are collected only while the user has explicitly enabled the
+     * local diagnostics log. No coordinates or device identifiers are recorded.
+     */
+    @SuppressLint("MissingPermission")
+    private fun gnssDiagnostics(): Flow<Unit> = callbackFlow {
+        val manager = lm ?: run { close(); return@callbackFlow }
+        if (!diag.isEnabled()) { close(); return@callbackFlow }
+        var lastLoggedMs = 0L
+        val callback = object : GnssStatus.Callback() {
+            override fun onSatelliteStatusChanged(status: GnssStatus) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastLoggedMs < 10_000L) return
+                lastLoggedMs = now
+                var used = 0
+                var cn0Sum = 0.0
+                var cn0Max = 0f
+                for (index in 0 until status.satelliteCount) {
+                    if (status.usedInFix(index)) {
+                        val cn0 = status.getCn0DbHz(index)
+                        used++
+                        cn0Sum += cn0
+                        cn0Max = maxOf(cn0Max, cn0)
+                    }
+                }
+                val detail = if (used > 0) {
+                    "avgCn0=${String.format(java.util.Locale.US, "%.1f", cn0Sum / used)} dB-Hz; maxCn0=${String.format(java.util.Locale.US, "%.1f", cn0Max)} dB-Hz"
+                } else {
+                    "no satellites currently used in fix"
+                }
+                diag.record("gnss", "satellites used/in view: $used/${status.satelliteCount}", detail)
+            }
+        }
+        val registered = runCatching {
+            manager.registerGnssStatusCallback(callback, Handler(Looper.getMainLooper()))
+        }.getOrDefault(false)
+        if (!registered) { close(); return@callbackFlow }
+        awaitClose { manager.unregisterGnssStatusCallback(callback) }
     }
 
     @SuppressLint("MissingPermission")
