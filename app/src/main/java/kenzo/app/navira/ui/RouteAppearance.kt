@@ -32,8 +32,18 @@ object RouteAppearance {
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        routeColor.value = normalize(prefs.getString(KEY_ROUTE, null)) ?: DEFAULT_ROUTE_COLOR
-        turnArrowColor.value = normalize(prefs.getString(KEY_TURN, null)) ?: DEFAULT_TURN_ARROW_COLOR
+        val route = normalize(prefs.getString(KEY_ROUTE, null))
+            ?.takeIf { color -> ROUTE_COLORS.any { it.second == color } }
+            ?: DEFAULT_ROUTE_COLOR
+        val turn = normalize(prefs.getString(KEY_TURN, null))
+            ?.takeIf { color -> TURN_ARROW_COLORS.any { it.second == color } }
+            ?: DEFAULT_TURN_ARROW_COLOR
+        routeColor.value = route
+        turnArrowColor.value = turn
+        prefs.edit()
+            .putString(KEY_ROUTE, route)
+            .putString(KEY_TURN, turn)
+            .apply()
     }
 
     fun setRouteColor(context: Context, value: String) {
