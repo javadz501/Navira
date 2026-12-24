@@ -11,7 +11,14 @@ import android.os.Looper
 import androidx.core.content.getSystemService
 import kenzo.app.navira.core.model.LatLng
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.selects.onAwait
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +36,8 @@ import javax.inject.Singleton
 const val SIM_PROVIDER = "sim"
 /** Provider name on a fix from a demo drive or a trip replay. */
 const val REPLAY_PROVIDER = "replay"
+/** Provider marker for Google/Huawei fused fixes; accuracy still gates navigation use. */
+const val FUSED_PROVIDER = "fused"
 
 /** One point of a recorded trip, replayed as a synthetic [Location]. */
 data class ReplayFix(val lat: Double, val lng: Double, val t: Long, val bearing: Float, val speed: Float)
@@ -51,6 +60,7 @@ data class ReplayFix(val lat: Double, val lng: Double, val t: Long, val bearing:
 class LocationProvider @Inject constructor(
     @ApplicationContext private val context: Context,
     private val diag: kenzo.app.navira.core.diag.DiagLog,
+    private val fusedSources: FusedLocationSources,
 ) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("vela_location", Context.MODE_PRIVATE)
@@ -119,8 +129,47 @@ class LocationProvider @Inject constructor(
         }
     }
 
+    /** Prefer one fused backend at a time; fall back to the platform providers if it cannot
+     *  deliver a first fix or later becomes unavailable. The 8 s first-fix timeout prevents a
+     *  broken vendor service from blocking the native GPS path indefinitely. */
     @SuppressLint("MissingPermission")
-    private fun deviceUpdates(minIntervalMs: Long, minDistanceM: Float): Flow<Location> =
+    private fun deviceUpdates(minIntervalMs: Long, minDistanceM: Float): Flow<Location> = channelFlow {
+        for ((name, source) in fusedSources.sources(minIntervalMs)) {
+            val firstFix = CompletableDeferred<Unit>()
+            val finished = CompletableDeferred<Unit>()
+            val job: Job = launch {
+                try {
+                    source.collect { location ->
+                        if (!firstFix.isCompleted) firstFix.complete(Unit)
+                        send(location)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    diag.record("location", "$name fused provider failed", error.javaClass.simpleName)
+                } finally {
+                    finished.complete(Unit)
+                }
+            }
+            val gotFirstFix = withTimeoutOrNull(8_000L) {
+                select<Boolean> {
+                    firstFix.onAwait { true }
+                    finished.onAwait { false }
+                }
+            } ?: false
+            if (gotFirstFix) {
+                diag.record("location", "using $name fused provider", "interval=${minIntervalMs}ms")
+                finished.await()
+            } else {
+                job.cancelAndJoin()
+                diag.record("location", "$name fused provider unavailable; using platform location", "first-fix timeout or request failure")
+            }
+        }
+        nativeUpdates(minIntervalMs, minDistanceM).collect { send(it) }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun nativeUpdates(minIntervalMs: Long, minDistanceM: Float): Flow<Location> =
         callbackFlow {
             val mgr = lm ?: run { close(); return@callbackFlow }
             // An explicit object, NOT the SAM lambda: the lambda only implements
