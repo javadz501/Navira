@@ -386,7 +386,7 @@
     <string name="settings_road_label_puck">زیر نشانگر</string>
     <string name="settings_road_numbers">اولویت شماره جاده</string>
     <string name="settings_route_bar">نوار مسیر پیش رو</string>
-    <string name="settings_route_bar_hint">نواری کنار نقشه که ترافیک و اتفاق‌های پیشِ روی مسیر را نشان می‌دهد؛ از جمله سرعت‌گیرها. فقط اطلاعات ثبت‌شده و موجود مانند ترافیک، چراغ راهنمایی، تابلو توقف، گذرگاه ریلی، سرعت‌گیرها و دوربین‌ها نمایش داده می‌شوند.</string>
+    <string name="settings_route_bar_hint">نواری کنار نقشه که ترافیک، سرعت‌گیرها و دوربین‌های پیشِ روی مسیر را مستقل از میزان زوم نقشه نشان می‌دهد؛ در حالت عمودی و افقی فعال است و در تصویر در تصویر پنهان می‌شود.</string>
     <string name="settings_route_picker">انتخاب‌گر مسیر به سبک گوگل</string>
     <string name="settings_route_picker_hint">هر بار یک مسیر را نشان می‌دهد و مسیرهای دیگر با لمس قابل مشاهده‌اند؛ زمان آن‌ها روی نقشه می‌آید و دکمه شروع پایین صفحه است.</string>
     <string name="settings_route_traffic_on_tap">ترافیک زنده فقط با لمس</string>

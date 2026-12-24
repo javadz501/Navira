@@ -270,25 +270,26 @@ internal class NavController(
         // before, the fetch only ran on a route change, so the toggle did nothing until the next
         // reroute (review 2026-09-12). Flipping it off clears the list through the same function.
         scope.launch {
-            androidx.compose.runtime.snapshotFlow { kenzo.app.navira.ui.SpeedCamWarn.on.value && kenzo.app.navira.ui.SpeedCams.on.value }
-                .collect { on ->
+            androidx.compose.runtime.snapshotFlow { kenzo.app.navira.ui.SpeedCams.on.value }
+                .collect {
                     val r = navSession.state.value.route ?: return@collect
-                    if (on) routeCamKey = null // force the fetch even for the same route
+                    routeCamKey = null // display data is needed even when sound warnings are off
                     refreshRouteSpeedCams(r)
                 }
         }
         // Same for the plate-camera alerts: turning either one on mid-drive projects the current
         // route's cameras now; turning both off clears them.
         scope.launch {
-            androidx.compose.runtime.snapshotFlow { kenzo.app.navira.ui.FlockNavAlert.card.value || kenzo.app.navira.ui.FlockNavAlert.voice.value }
-                .collect { on ->
-                    val r = navSession.state.value.route ?: return@collect
-                    if (!navSession.state.value.navigating) return@collect
-                    val vs = _state.value
-                    if (vs.replaying && !vs.demoDriving) return@collect
-                    if (on) routeFlockKey = null // force the projection even for the same route
-                    refreshRouteFlock(r)
-                }
+            androidx.compose.runtime.snapshotFlow {
+                kenzo.app.navira.ui.Flock.on.value || kenzo.app.navira.ui.FlockNavAlert.any
+            }.collect {
+                val r = navSession.state.value.route ?: return@collect
+                if (!navSession.state.value.navigating) return@collect
+                val vs = _state.value
+                if (vs.replaying && !vs.demoDriving) return@collect
+                routeFlockKey = null // refresh the route strip when the display layer changes
+                refreshRouteFlock(r)
+            }
         }
         // Same for bridge openings: on mid-drive asks NDW now, off clears the list.
         scope.launch {
@@ -1171,16 +1172,19 @@ internal class NavController(
         }
         // Keyed on the route's endpoints + length and on the IDENTITY of the two mark lists (a
         // replaced set with the same count used to keep stale marks; review 2026-09-12).
+        val showSpeedCameras = kenzo.app.navira.ui.SpeedCams.on.value
+        val showPlateCameras = kenzo.app.navira.ui.Flock.on.value
         val key = "${route.polyline.first()}|${route.polyline.last()}|${route.distanceMeters.toInt()}|" +
-            "${System.identityHashCode(_state.value.trafficControls)}|${System.identityHashCode(_state.value.flockCameras)}|" +
-            "${System.identityHashCode(_state.value.speedCameras)}"
+            "${System.identityHashCode(_state.value.trafficControls)}|" +
+            "${System.identityHashCode(routeCamMeters)}|${System.identityHashCode(routeFlockMeters)}|" +
+            "$showSpeedCameras|$showPlateCameras"
         if (key != routeBarKey) {
             routeBarKey = key
             val poly = route.polyline
             val cum = kenzo.app.navira.core.nav.RouteBar.cumulative(poly)
             val controls = _state.value.trafficControls
-            val cams = _state.value.flockCameras
-            val speedCams = _state.value.speedCameras
+            val routeSpeedCams = if (showSpeedCameras) routeCamMeters else emptyList()
+            val routePlateCams = if (showPlateCameras) routeFlockMeters else emptyList()
             scope.launch(Dispatchers.Default) {
                 val marks = buildList {
                     for (c in controls) {
@@ -1194,20 +1198,10 @@ internal class NavController(
                             } to m,
                         )
                     }
-                    // Fixed speed cameras get a badge too (they were only ever on the map, never
-                    // on the bar). No direction in the data, so distance to the route is the test.
-                    for (c in speedCams) {
-                        val m = kenzo.app.navira.core.nav.RouteBar.alongMeters(poly, cum, c.loc) ?: continue
-                        add(kenzo.app.navira.core.nav.RouteBar.Mark.CAMERA to m)
-                    }
-                    for (c in cams) {
-                        // Direction-aware like the route counts: a camera aimed across the road
-                        // does not read this route's plates, so it is not a mark on it.
-                        val facing = kenzo.app.navira.core.nav.CameraFacing.parse(c.direction)
-                        if (!kenzo.app.navira.core.nav.CameraFacing.onRoute(poly, c.loc, facing, 40.0)) continue
-                        val m = kenzo.app.navira.core.nav.RouteBar.alongMeters(poly, cum, c.loc) ?: continue
-                        add(kenzo.app.navira.core.nav.RouteBar.Mark.CAMERA to m)
-                    }
+                    // Camera positions are projected from route-corridor datasets, never from
+                    // viewport lists. Map zoom, pan, and camera framing cannot remove these marks.
+                    routeSpeedCams.forEach { add(kenzo.app.navira.core.nav.RouteBar.Mark.CAMERA to it) }
+                    routePlateCams.forEach { add(kenzo.app.navira.core.nav.RouteBar.Mark.CAMERA to it) }
                 }
                 withContext(Dispatchers.Main) {
                     // Guard against a route swap landing while this was computing.
@@ -1248,8 +1242,9 @@ internal class NavController(
     // reroute (review 2026-09-12). Flipping it off clears the list through the same function.
 
     private fun refreshRouteSpeedCams(route: kenzo.app.navira.core.model.Route) {
-        if (!kenzo.app.navira.ui.SpeedCams.on.value || !kenzo.app.navira.ui.SpeedCamWarn.on.value) {
+        if (!kenzo.app.navira.ui.SpeedCams.on.value) {
             routeCamKey = null; routeCamMeters = emptyList(); spokenCams = emptySet()
+            updateRouteBar(navSession.state.value)
             return
         }
         val poly = route.polyline
@@ -1269,9 +1264,12 @@ internal class NavController(
         routeCamJob?.cancel()
         routeCamJob = scope.launch {
             val cams = when (host.roadFeaturesCoverRoute(poly)) {
-                MapViewModel.RoadCover.LOADED -> withContext(Dispatchers.Default) { kenzo.app.navira.data.RoadFeatures.camerasAlong(poly, 150.0) }
-                MapViewModel.RoadCover.FAILED -> null
-                MapViewModel.RoadCover.NONE -> runCatching {
+                MapViewModel.RoadCover.LOADED -> withContext(Dispatchers.Default) {
+                    kenzo.app.navira.data.RoadFeatures.camerasAlong(poly, 150.0)
+                }
+                // A missing or failed regional bake must not make route-strip cameras disappear:
+                // try the same bounded live corridor source, independent of the map viewport.
+                MapViewModel.RoadCover.FAILED, MapViewModel.RoadCover.NONE -> runCatching {
                     withContext(Dispatchers.IO) {
                         kenzo.app.navira.core.data.OverpassSpeedCameras.fetchAlongCorridor(http, poly)
                     }
@@ -1293,6 +1291,7 @@ internal class NavController(
                 kenzo.app.navira.car.CarBridge.speedCameras.value = cams.map { it.loc }
                 diag.record("speedcam", "${meters.size} camera(s) on route", "corridor")
                 android.util.Log.i("NaviraSpeedCam", "${meters.size} camera(s) on route in ${routeCamMeters.size} spot(s)")
+                updateRouteBar(navSession.state.value)
             }
         }
     }
@@ -1316,7 +1315,11 @@ internal class NavController(
      *  along the route count ([kenzo.app.navira.data.FlockCameras.along]); ones within 40 m of each other
      *  along the route become one announcement. No-op unless either alert is on. */
     private fun refreshRouteFlock(route: kenzo.app.navira.core.model.Route) {
-        if (!kenzo.app.navira.ui.FlockNavAlert.any) { clearRouteFlock(); return }
+        if (!kenzo.app.navira.ui.Flock.on.value && !kenzo.app.navira.ui.FlockNavAlert.any) {
+            clearRouteFlock()
+            updateRouteBar(navSession.state.value)
+            return
+        }
         val poly = route.polyline
         if (poly.size < 2) return
         val f = poly.first(); val l = poly.last()
@@ -1346,6 +1349,7 @@ internal class NavController(
                 routeFlockGroups = groups
                 routeFlockMeters = groups.map { it.atM }
                 diag.record("flock", "${groups.sumOf { it.count }} plate camera(s) on route in ${groups.size} group(s)", "bundled")
+                updateRouteBar(navSession.state.value)
             }
         }
     }

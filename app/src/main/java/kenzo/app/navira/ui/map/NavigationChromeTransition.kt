@@ -21,12 +21,16 @@ import kenzo.app.navira.ui.PageTransitions
 
 /** Animate chrome only; MapView and the guidance session remain live across mode changes. */
 @Composable
-internal fun NavigationChromeTransition(state: MapUiState, content: @Composable BoxScope.(MapUiState) -> Unit) {
+internal fun NavigationChromeTransition(
+    state: MapUiState,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(MapUiState) -> Unit,
+) {
     val motion = PageTransitions.enabled.value
     AnimatedContent(
         targetState = state,
         contentKey = { it.navigating },
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         transitionSpec = {
             val enter = if (motion) fadeIn(tween(220)) + slideInVertically(tween(220)) { -it / 12 } else EnterTransition.None
             val exit = if (motion) fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 12 } else ExitTransition.None

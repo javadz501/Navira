@@ -93,10 +93,8 @@ object RouteBar {
         val total = totalM?.takeIf { it > 0.0 } ?: route.distanceMeters
         val done = traveledM.coerceIn(0.0, total)
         val remaining = total - done
-        val hasUpcomingHump = markMeters.any { (kind, meters) ->
-            kind == Mark.SPEED_HUMP && meters > done && meters <= total
-        }
-        if (remaining < MIN_REMAINING_M && !hasUpcomingHump) {
+        val hasUpcomingMark = markMeters.any { (_, meters) -> meters > done && meters <= total }
+        if (remaining < MIN_REMAINING_M && !hasUpcomingMark) {
             return Model(emptyList(), emptyList(), remaining, true)
         }
 

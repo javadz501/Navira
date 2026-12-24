@@ -384,11 +384,24 @@ fun MapScreen(
     // brings the Google view back. While it is open the map's bubbles carry the same detail.
     var altsOpen by remember { mutableStateOf(false) }
     LaunchedEffect(state.directionsOpen) { if (!state.directionsOpen) altsOpen = false }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     // Landscape (width > height): the browse top chrome collapses to ONE line (half-width search
     // bar + the chips beside it, Google's landscape layout) and the top-right corner stack
     // (layers button, compass) rises a row - on a phone's ~390dp landscape height the stacked
     // layout pushed the compass down into the parking/locate FABs (user 2026-07-15).
-    val landscapeChrome = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
+    val landscapeChrome = configuration.screenWidthDp > configuration.screenHeightDp
+    val displayMetrics = context.resources.displayMetrics
+    val physicalDiagonalInches = if (displayMetrics.xdpi > 0f && displayMetrics.ydpi > 0f) {
+        kotlin.math.hypot(
+            (displayMetrics.widthPixels / displayMetrics.xdpi).toDouble(),
+            (displayMetrics.heightPixels / displayMetrics.ydpi).toDouble(),
+        )
+    } else 0.0
+    // The width guard avoids splitting narrow windows; the physical-size fallback catches
+    // 7-inch tablets and car displays that report smallestScreenWidthDp below 600 at high DPI.
+    val largeScreenNav = landscapeChrome && configuration.screenWidthDp >= 720 &&
+        (configuration.smallestScreenWidthDp >= 600 || physicalDiagonalInches >= 7.0)
     // Mirrored into the VM too: the route-through-here press is gated on the chooser being
     // minimized (stray building taps while the full picker covered the map added stops).
     LaunchedEffect(dirMinimized) { vm.onDirectionsCollapsed(dirMinimized) }
@@ -421,7 +434,7 @@ fun MapScreen(
             !state.navigating -> if (landscapeChrome) 0 else (screenHeightPx * 0.50f).toInt()
         else -> 0
     }
-    val cameraLeftInset = if (!landscapeChrome) 0 else when {
+    val cameraLeftInset = if (!landscapeChrome || (largeScreenNav && state.navigating)) 0 else when {
         state.streetView != null || state.streetViewLoading -> 0
         placeSheetUp -> sidePanelWidthPx
         // Nav chrome is a left column in landscape, so the puck must sit clear of it.
@@ -433,8 +446,6 @@ fun MapScreen(
             !state.navigating -> sidePanelWidthPx
         else -> 0
     }
-    val context = LocalContext.current
-
     // Keep the display awake during turn-by-turn so a driver glancing at the next
     // turn never has to tap to wake it. Gated by the "Keep screen on while
     // navigating" toggle (Settings → Navigation, default on); the flag is cleared
@@ -1157,6 +1168,9 @@ fun MapScreen(
     LaunchedEffect(kenzo.app.navira.ui.SpeedCams.on.value) { vm.refreshSpeedCamsNow() }
     Box(Modifier.fillMaxSize()) {
         MapSurface(
+            mapModifier = if (largeScreenNav && state.navigating) {
+                Modifier.fillMaxHeight().fillMaxWidth(0.5f).align(Alignment.CenterStart)
+            } else Modifier.fillMaxSize(),
             state = state,
             vm = vm,
             hasMapTiler = hasMapTiler,
@@ -1343,14 +1357,23 @@ fun MapScreen(
         // The road-ahead strip stays visible in portrait, landscape and PiP. It is the persistent
         // safety channel for upcoming speed humps and other mapped road controls.
         state.routeBar?.let { bar ->
-            if (state.navigating && !bar.isEmpty) {
-                kenzo.app.navira.ui.nav.RouteBarStrip(
-                    model = bar,
-                    modifier = Modifier
+            if (state.navigating && !pipUi && !bar.isEmpty) {
+                val measuredBannerBottom = with(LocalDensity.current) { navBannerBottomPx.toDp() }
+                val routeBarModifier = when {
+                    largeScreenNav -> Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = maxOf(120.dp, measuredBannerBottom + 8.dp), end = 12.dp, bottom = 16.dp)
+                        .fillMaxHeight(0.72f)
+                    landscapeChrome -> Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = maxOf(96.dp, measuredBannerBottom + 8.dp), end = 8.dp, bottom = 12.dp)
+                        .fillMaxHeight(0.58f)
+                    else -> Modifier
                         .align(Alignment.CenterStart)
-                        .padding(start = if (pipUi) 2.dp else 8.dp)
-                        .fillMaxHeight(if (pipUi) 0.9f else if (landscapeChrome) 0.68f else 0.46f),
-                )
+                        .padding(start = 8.dp)
+                        .fillMaxHeight(0.46f)
+                }
+                kenzo.app.navira.ui.nav.RouteBarStrip(model = bar, modifier = routeBarModifier)
             }
         }
         // Current road, in a pill under the puck (issue #288) - Google's treatment. The road you
@@ -1443,7 +1466,12 @@ fun MapScreen(
                 }
             }
         }
-        NavigationChromeTransition(state) { state ->
+        NavigationChromeTransition(
+            state = state,
+            modifier = if (largeScreenNav && state.navigating) {
+                Modifier.fillMaxHeight().fillMaxWidth(0.5f).align(Alignment.CenterEnd)
+            } else Modifier.fillMaxSize(),
+        ) { state ->
         if (state.navigating) {
             NavTurnBanner(state, vm, landscapeChrome, sidePanelWidthDp) { navBannerBottomPx = it }
             if (!navAlternativesOpen && !state.showSteps && !state.editingStops && state.results.isEmpty()) {
@@ -1695,10 +1723,16 @@ fun MapScreen(
                 // matters as well: Compose does not hit-test a child drawn outside its parent.)
                 horizontalAlignment = Alignment.End,
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(if (largeScreenNav) Alignment.CenterStart else Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    // Landscape: the bar is in the left column, so the buttons go to the bottom edge.
-                    .padding(end = NAV_FAB_EDGE_DP, bottom = if (landscapeChrome) 16.dp else navBarClearance)
+                    // On wide displays the left side of the right pane is the utility column;
+                    // the road-ahead strip occupies its right side.
+                    .padding(
+                        start = if (largeScreenNav) 12.dp else 0.dp,
+                        end = if (largeScreenNav) 0.dp else NAV_FAB_EDGE_DP,
+                        top = if (largeScreenNav) with(LocalDensity.current) { navBannerBottomPx.toDp() } + 12.dp else 0.dp,
+                        bottom = if (largeScreenNav) 16.dp else if (landscapeChrome) 16.dp else navBarClearance,
+                    )
                     .popIn()
                     .onGloballyPositioned { navFabTopPx.intValue = it.boundsInWindow().top.toInt() },
             ) {
@@ -3956,6 +3990,7 @@ private fun ResultActionButton(
  *  here. */
 @Composable
 private fun MapSurface(
+    mapModifier: Modifier,
     state: MapUiState,
     vm: MapViewModel,
     hasMapTiler: Boolean,
@@ -4380,7 +4415,7 @@ private fun MapSurface(
         onAddressLabelTap = vm::onAddressLabelTap,
         onViewport = vm::onViewport,
         dpadController = mapDpad,
-        modifier = Modifier.fillMaxSize(),
+        modifier = mapModifier,
     )
 }
 
