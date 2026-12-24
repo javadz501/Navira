@@ -214,6 +214,19 @@ jobs:
           -PmaptilerKey=${{ secrets.MAPTILER_KEY }}
           -PappId=kenzo.app.navira -PabiSplits
 
+      - name: Report ABI APK sizes
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          if [ "${#apks[@]}" -ne 4 ]; then
+            echo "::error::Expected exactly four ABI APKs; found ${#apks[@]}."
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            printf '%s %s bytes\n' "$(basename "$apk")" "$(stat -c%s "$apk")"
+          done
+
       - name: Verify APK package and signing identity
         run: |
           set -euo pipefail
