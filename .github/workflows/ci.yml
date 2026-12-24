@@ -4,9 +4,6 @@ name: CI
 # code pushes still build and test, but never publish a release. Stable releases belong
 # exclusively to the custom Navira branch workflow. Canary remains build-only.
 on:
-  schedule:
-    # Monthly Nightly cut, on the 1st at 10:30 UTC, only when main has moved.
-    - cron: '30 10 1 * *'
   workflow_dispatch:
     inputs:
       force:
