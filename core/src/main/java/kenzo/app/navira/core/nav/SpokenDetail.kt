@@ -27,7 +27,7 @@ object SpokenDetail {
     enum class Mode { FULL, BRIEF, EXITS }
 
     /** Set from the app at startup and whenever the Settings choice moves. */
-    @Volatile var mode: Mode = Mode.BRIEF
+    @Volatile var mode: Mode = Mode.FULL
 
     /** 80 km/h (50 mph): at or above this an ordinary turn is spoken in [Mode.EXITS]. Lower, a
      *  45 mph suburban road counted as a highway. */
