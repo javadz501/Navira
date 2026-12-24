@@ -3,7 +3,10 @@ package kenzo.app.navira
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Bundle
+import android.provider.Settings
+import androidx.appcompat.app.AlertDialog
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +24,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.api.ResolvableApiException
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
@@ -30,26 +35,24 @@ import com.google.android.gms.location.Priority
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private companion object {
-        const val LOCATION_SETTINGS_PREFS = "location_settings"
-        const val KEY_LOCATION_ACCURACY_PROMPTED = "google_location_accuracy_prompted"
+        const val TAG = "NaviraLocationSetup"
     }
 
     // Same instance the Compose tree gets (both resolve to this activity's store),
     // so a deep link handled here shows up in the UI.
     private val vm: MapViewModel by viewModels()
 
-    private var checkingLocationSettings = false
-    private var locationAccuracyPromptInFlight = false
+    private val gpsSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        // This is a one-shot launch flow. The next fresh process launch asks again;
+        // no answer or device state is persisted by Navira.
+        showGoogleLocationAccuracyPrompt()
+    }
 
     private val locationAccuracyResolution = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
-    ) {
-        locationAccuracyPromptInFlight = false
-        getSharedPreferences(LOCATION_SETTINGS_PREFS, MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true)
-            .apply()
-    }
+    ) { /* The system resolution is user-controlled; never nag after returning. */ }
 
     /** Apply the in-app language override to this Activity's resources (no-op when following the
      *  system locale) so `stringResource` resolves in the chosen language. */
@@ -75,7 +78,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The 12/24-hour clock setting can change while Navira sits in the background (issue #357).
         kenzo.app.navira.ui.Clock24.refresh(this)
-        maybePromptForGoogleLocationAccuracy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,58 +131,109 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Ask only once per fresh Activity/process launch. Nothing is written to
+        // SharedPreferences or another persistent store; a later launch asks again.
+        if (savedInstanceState == null) {
+            window.decorView.post { promptStartupLocationSettings() }
+        }
     }
 
+    private fun promptStartupLocationSettings() {
+        val locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val gpsDisabled = runCatching {
+            !locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        }.getOrDefault(false)
+
+        if (gpsDisabled) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.startup_gps_title)
+                .setMessage(R.string.startup_gps_message)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    runCatching {
+                        gpsSettingsLauncher.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    }.onFailure {
+                        android.util.Log.w(TAG, "Unable to open Android location settings", it)
+                        showGoogleLocationAccuracyPrompt()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    showGoogleLocationAccuracyPrompt()
+                }
+                .setOnCancelListener { showGoogleLocationAccuracyPrompt() }
+                .show()
+        } else {
+            showGoogleLocationAccuracyPrompt()
+        }
+    }
 
     /**
-     * Offer Google's system Location Accuracy resolution once, after the user has granted
-     * a location permission. The app keeps using AOSP LocationManager; this only enables
-     * the platform's network-location accuracy path when Google Play services is available.
+     * Google Location Accuracy is managed by Google Play services, not by Navira.
+     * With Play services, ask the official SettingsClient to resolve disabled
+     * high-accuracy settings. Without it, be explicit about the limitation and
+     * offer Android's general location settings instead of claiming the Google
+     * option exists. No answer is persisted and no retry occurs in this session.
      */
-    private fun maybePromptForGoogleLocationAccuracy() {
-        if (checkingLocationSettings || locationAccuracyPromptInFlight) return
+    private fun showGoogleLocationAccuracyPrompt() {
+        val playServicesAvailable = GoogleApiAvailability.getInstance()
+            .isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS
 
-        val prefs = getSharedPreferences(LOCATION_SETTINGS_PREFS, MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_LOCATION_ACCURACY_PROMPTED, false)) return
+        if (!playServicesAvailable) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.startup_accuracy_title)
+                .setMessage(R.string.startup_accuracy_unavailable_message)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    runCatching {
+                        startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    }.onFailure { android.util.Log.w(TAG, "Unable to open Android location settings", it) }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+            return
+        }
 
-        val hasLocationPermission =
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        if (!hasLocationPermission) return
-
-        checkingLocationSettings = true
         val locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000L).build()
         val settingsRequest = LocationSettingsRequest.Builder()
             .addLocationRequest(locationRequest)
             .setAlwaysShow(true)
             .build()
 
-        LocationServices.getSettingsClient(this)
-            .checkLocationSettings(settingsRequest)
-            .addOnSuccessListener {
-                checkingLocationSettings = false
-                prefs.edit().putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true).apply()
-            }
-            .addOnFailureListener { error ->
-                checkingLocationSettings = false
-                if (error is ResolvableApiException) {
-                    locationAccuracyPromptInFlight = true
-                    runCatching {
-                        locationAccuracyResolution.launch(
-                            IntentSenderRequest.Builder(error.resolution).build(),
-                        )
-                    }.onFailure {
-                        locationAccuracyPromptInFlight = false
-                        prefs.edit().putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true).apply()
-                    }
-                } else {
-                    // Play services may be absent or unavailable on degoogled devices.
-                    // Do not keep retrying on every Activity resume; AOSP location remains active.
-                    prefs.edit().putBoolean(KEY_LOCATION_ACCURACY_PROMPTED, true).apply()
+        runCatching {
+            LocationServices.getSettingsClient(this)
+                .checkLocationSettings(settingsRequest)
+                .addOnSuccessListener {
+                    // Location settings already satisfy the request; do not show a false prompt.
                 }
+                .addOnFailureListener { error ->
+                    if (error is ResolvableApiException) {
+                        runCatching {
+                            locationAccuracyResolution.launch(
+                                IntentSenderRequest.Builder(error.resolution).build(),
+                            )
+                        }.onFailure {
+                            android.util.Log.w(TAG, "Google location accuracy resolution failed", it)
+                            showAndroidLocationSettingsFallback()
+                        }
+                    } else {
+                        showAndroidLocationSettingsFallback()
+                    }
+                }
+        }.onFailure {
+            android.util.Log.w(TAG, "Google location settings check failed", it)
+            showAndroidLocationSettingsFallback()
+        }
+    }
+
+    private fun showAndroidLocationSettingsFallback() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.startup_accuracy_title)
+            .setMessage(R.string.startup_accuracy_message)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }.onFailure { android.util.Log.w(TAG, "Unable to open Android location settings", it) }
             }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** A portrait-ish mini map, Google's PiP proportions. */
