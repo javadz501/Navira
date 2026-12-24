@@ -4,6 +4,7 @@ import kenzo.app.navira.ui.icons.Sym
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -26,6 +27,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
@@ -603,16 +605,31 @@ fun StepRow(
     val ink = if (passed) dim else SheetPalette.ink(dark)
     // Signs, lanes and the lane hint carry their own colors; fade them instead.
     val fade = if (passed) Modifier.alpha(PASSED_ALPHA) else Modifier
-    Column(modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (highlighted || active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                else MaterialTheme.colorScheme.surfaceVariant,
+            )
+            .then(
+                if (onClick != null) Modifier
+                    .dpadHighlight(RoundedCornerShape(18.dp))
+                    .clickable(onClick = onClick)
+                else Modifier,
+            )
+            .border(
+                1.dp,
+                if (highlighted || active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                RoundedCornerShape(18.dp),
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                if (highlighted || active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                else Color.Transparent,
-                            )
-                            .then(if (onClick != null) Modifier.dpadHighlight(RoundedCornerShape(6.dp)).clickable(onClick = onClick) else Modifier)
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                        Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -682,7 +699,6 @@ fun StepRow(
                             )
                         }
                     }
-                    HorizontalDivider()
     }
 }
 
