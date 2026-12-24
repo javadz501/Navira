@@ -43,18 +43,17 @@ const val FUSED_PROVIDER = "fused"
 data class ReplayFix(val lat: Double, val lng: Double, val t: Long, val bearing: Float, val speed: Float)
 
 /**
- * Location, the degoogled way.
+ * Multi-backend location acquisition.
  *
- * Uses AOSP [LocationManager] — NOT FusedLocationProviderClient, which lives in
- * Play Services and is absent on GrapheneOS/Calyx/etc. We request the GPS and
- * NETWORK providers simultaneously and surface whichever fixes first; on
- * GrapheneOS the NETWORK provider is backed by its own BeaconDB service, giving
- * a fast coarse fix to seed the map while GPS warms up.
+ * Prefer Google Fused Location when Play services are available, then Huawei
+ * Location Kit on HMS devices, and finally AOSP [LocationManager]. Only one
+ * fused backend is active at a time; the platform providers remain the portable
+ * fallback for de-Googled devices and vendor-service failures.
  *
- * Cold-fix strategy (see also the PSDS tip the UI shows): we cache the last
- * known location and expose [cachedLatLng]/[lastKnown] so the map can recenter
- * instantly on launch instead of staring at null while GPS locks. Callers
- * should start collecting [updates] as early as possible (onCreate) to pre-warm.
+ * Cold-fix strategy: retain a last-known seed for instant map placement, accept
+ * only fresh vendor-cache fixes, and switch to the native provider if a fused
+ * backend cannot deliver its first fix promptly. The caller controls cadence
+ * based on foreground/navigation state to avoid background battery drain.
  */
 @Singleton
 class LocationProvider @Inject constructor(
