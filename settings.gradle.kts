@@ -17,6 +17,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Huawei Location Kit is resolved from Huawei's official Maven repository.
+        maven { url = uri("https://developer.huawei.com/repo/") }
         // MapLibre ships on Maven Central; jitpack is kept for community
         // bits we may pull later (e.g. a PMTiles plugin, the nav-SDK fork).
         maven { url = uri("https://jitpack.io") }
