@@ -24,8 +24,6 @@ on:
       - 'site/**'
   pull_request:
     branches: [ main ]
-  schedule:
-    - cron: '20 7 * * 3'
   workflow_dispatch:
 
 permissions:
