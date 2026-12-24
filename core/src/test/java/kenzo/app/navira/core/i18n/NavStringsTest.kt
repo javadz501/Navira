@@ -111,7 +111,7 @@ class NavStringsTest {
             "مسیر سریع‌تری با حدود ۳ دقیقه صرفه‌جویی در دسترس است",
             FaNavStrings.fasterRouteAvailable(3),
         )
-        assertEquals("راهنمای صوتی فعال است. پس از چهارصد متر، به سمت راست گردش کنید.", FaNavStrings.voiceTest())
+        assertEquals("راهنمای صوتی فعال است. پس از چهارصد متر، به راست بروید.", FaNavStrings.voiceTest())
         assertEquals("با کشتی عبور کنید", FaNavStrings.ferry())
     }
 
@@ -126,13 +126,15 @@ class NavStringsTest {
         assertEquals("به راست بپیچید، سپس به چپ بپیچید", FaNavStrings.thenNext("به راست بپیچید", "به چپ بپیچید"))
         assertEquals("به سمت راست بپیچید", FaNavStrings.spokenSign("به سمت راست بپیچید"))
         assertEquals("به سمت راست بپیچید", FaNavStrings.repeatShort("به سمت راست بپیچید"))
+        assertEquals("از خروجی شماره ۲ خارج شوید", FaNavStrings.repeatShort("از خروجی شماره ۲ به سمت «مرکز شهر» خارج شوید"))
+        assertEquals("سر دو راهی، راه سمت راست را بگیرید", FaNavStrings.repeatShort("سر دو راهی، راه سمت راست را به‌سمت «مرکز شهر» بگیرید"))
         assertEquals("به سمت راست بپیچید", FaNavStrings.repeatWithRoute("به سمت راست بپیچید"))
         assertEquals(emptyList<String>(), FaNavStrings.signParts("به سمت مرکز شهر"))
         assertEquals(null, FaNavStrings.stayOn("به مسیر ادامه دهید", "I 80"))
         assertEquals("نام خیابان.", FaNavStrings.expandForSpeech("نام خیابان"))
-        assertEquals("به سمت راست حرکت کنید.", FaNavStrings.expandForSpeech("به سمت راست بپیچید"))
-        assertEquals("به سمت چپ حرکت کنید.", FaNavStrings.expandForSpeech("به چپ گردش کنید"))
-        assertEquals("به سمت راست حرکت کنید.", FaNavStrings.expandForSpeech("به راست بچرخید"))
+        assertEquals("به راست بروید.", FaNavStrings.expandForSpeech("به سمت راست بپیچید"))
+        assertEquals("به چپ بروید.", FaNavStrings.expandForSpeech("به چپ گردش کنید"))
+        assertEquals("به راست بروید.", FaNavStrings.expandForSpeech("به راست بچرخید"))
         assertEquals(
             "وارد میدان شوید، سپس از مسیر دوم خارج شوید.",
             FaNavStrings.expandForSpeech("وارد میدان شوید و از مسیر دوم خارج شوید"),
@@ -155,7 +157,7 @@ class NavStringsTest {
         assertEquals("دور بزنید.", FaNavStrings.expandForSpeech("دور بزنید"))
         assertEquals("حرکت کنید.", FaNavStrings.expandForSpeech("حرکت کنید"))
         assertEquals(
-            "پس از چهارصد متر، به سمت راست حرکت کنید؛ مقصد در سمت چپ است.",
+            "پس از چهارصد متر، به راست بروید؛ مقصد در سمت چپ است.",
             FaNavStrings.expandForSpeech("پس از چهارصد متر، به سمت راست بپیچید؛ مقصد در سمت چپ است."),
         )
         assertEquals(
@@ -181,6 +183,9 @@ class NavStringsTest {
             ),
             kenzo.app.navira.core.voice.SpeechText.speechFragments(spoken, 0.32f, 0.16f),
         )
+        val turnWithRoad = FaNavStrings.expandForSpeech(FaNavStrings.phrase("turn", "right", "خیابان آزادی", null, null, null))
+        assertEquals("به راست بروید، سپس وارد مسیر «خیابان آزادی» شوید.", turnWithRoad)
+        assertEquals(2, kenzo.app.navira.core.voice.SpeechText.speechFragments(turnWithRoad, 0.32f, 0.16f).size)
         listOf("وارد مسیر اصلی شوید", "از مسیر دوم خارج شوید", "دور بزنید", "بایستید", "حرکت کنید")
             .forEach { assertTrue("$it must keep a terminal contour", FaNavStrings.expandForSpeech(it).endsWith(".")) }
     }

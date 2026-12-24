@@ -1132,10 +1132,30 @@ object NavEngine {
     }
 
     /** Persian prompts use the measured distance; keep the established threshold wording for English. */
-    private fun spokenPromptDistance(actualM: Double, thresholdM: Double): Double {
+    internal fun spokenPromptDistance(actualM: Double, thresholdM: Double): Double {
+        val measured = if (actualM.isFinite()) actualM.coerceAtLeast(10.0) else 10.0
         val measuredPersian = kenzo.app.navira.core.i18n.NavStringsRegistry.current().locale.language == "fa"
-        val meters = if (!measuredPersian && actualM >= thresholdM * 0.85) thresholdM else round10(actualM)
-        return meters.coerceAtLeast(10.0)
+        if (!measuredPersian) {
+            return (if (measured >= thresholdM * 0.85) thresholdM else round10(measured)).coerceAtLeast(10.0)
+        }
+        // Speak a conservative, easy-to-hear distance. Flooring the ladder guarantees we never
+        // announce a distance farther than the maneuver really is; 150 m is not a fixed cue.
+        val spoken = when {
+            measured < 50.0 -> kotlin.math.floor(measured / 10.0) * 10.0
+            measured < 100.0 -> 50.0
+            measured < 200.0 -> 100.0
+            measured < 300.0 -> 200.0
+            measured < 400.0 -> 300.0
+            measured < 500.0 -> 400.0
+            measured < 700.0 -> 500.0
+            measured < 1_000.0 -> 700.0
+            measured < 1_500.0 -> 1_000.0
+            measured < 2_000.0 -> 1_500.0
+            measured < 3_000.0 -> 2_000.0
+            measured < 5_000.0 -> 3_000.0
+            else -> kotlin.math.floor(measured / 1_000.0) * 1_000.0
+        }
+        return spoken.coerceAtLeast(10.0)
     }
 
     /** A distance phrased for SPEECH, honoring the imperial/metric preference — now localized via the

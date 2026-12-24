@@ -11,7 +11,7 @@ import kenzo.app.navira.core.nav.SpokenDetail.Mode
  * mirrors it down, because `:core` never reaches up into an app holder.
  */
 object SpokenDetail {
-    val mode = mutableStateOf(Mode.FULL)
+    val mode = mutableStateOf(Mode.BRIEF)
 
     private const val KEY = "spoken_detail"
 
@@ -20,7 +20,7 @@ object SpokenDetail {
 
     fun init(context: Context) {
         val saved = prefs(context).getString(KEY, null)
-        mode.value = Mode.entries.firstOrNull { it.name == saved } ?: Mode.FULL
+        mode.value = Mode.entries.firstOrNull { it.name == saved } ?: Mode.BRIEF
         kenzo.app.navira.core.nav.SpokenDetail.mode = mode.value
     }
 

@@ -489,7 +489,7 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun stopsNotIncluded(): String = "امکان افزودن توقف‌ها به این مسیر نبود. دوباره تلاش می‌کنم."
     override fun leftYourRoute(): String = "از مسیر خارج شدید. مسیر سریع‌تر را دنبال می‌کنیم."
     override fun destinationAhead(): String = "مقصد در پیش روی شماست"
-    override fun voiceTest(): String = "راهنمای صوتی فعال است. پس از چهارصد متر، به سمت راست گردش کنید."
+    override fun voiceTest(): String = "راهنمای صوتی فعال است. پس از چهارصد متر، به راست بروید."
     override fun useLanes(side: LaneSide, count: Int): String {
         val direction = when (side) { LaneSide.LEFT -> "چپ"; LaneSide.RIGHT -> "راست"; LaneSide.CENTER -> "میانی" }
         val n = digits(count.toString())
@@ -505,8 +505,9 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun thenNext(instruction: String, next: String): String = "$instruction، سپس $next"
 
     override fun spokenSign(instruction: String): String = instruction
-    override fun repeatShort(instruction: String): String = instruction
-    override fun repeatWithRoute(instruction: String): String = instruction
+    override fun repeatShort(instruction: String): String =
+        instruction.replace(Regex("""\s+به(?:‌|\s)?سمت\s+«[^»]+»"""), "")
+    override fun repeatWithRoute(instruction: String): String = repeatShort(instruction)
     override fun signParts(instruction: String): List<String> = emptyList()
     override fun stayOn(instruction: String, route: String): String? = null
 
@@ -528,7 +529,7 @@ object FaNavStrings : NavStrings by EnNavStrings {
         // "گردش کنید" ending. The replacement keeps the side explicit and uses a simpler verb phrase.
         spoken = spoken.replace(
             Regex("""به(?: سمت)? (چپ|راست) (?:بپیچید|گردش کنید|بچرخید)"""),
-            "به سمت $1 حرکت کنید",
+            "به $1 بروید",
         )
 
         // Keep the explicit road-entry / road-exit verbs requested for turn-by-turn guidance.

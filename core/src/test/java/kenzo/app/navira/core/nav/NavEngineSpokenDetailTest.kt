@@ -52,7 +52,20 @@ class NavEngineSpokenDetailTest {
     private val ramp get() = route(ManeuverType.RAMP_RIGHT, "Take exit 12 toward Sacramento")
 
     @Test fun `full says a turn three times`() {
+        SpokenDetail.mode = SpokenDetail.Mode.FULL
         assertEquals(3, approach(turn, 10.0).first.size)
+    }
+
+    @Test fun `Persian spoken distance uses conservative natural buckets`() {
+        kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.forLanguageTag("fa-IR"))
+        try {
+            assertEquals(50.0, NavEngine.spokenPromptDistance(79.0, 150.0), 0.0)
+            assertEquals(100.0, NavEngine.spokenPromptDistance(149.0, 150.0), 0.0)
+            assertEquals(200.0, NavEngine.spokenPromptDistance(249.0, 300.0), 0.0)
+            assertEquals(300.0, NavEngine.spokenPromptDistance(349.0, 400.0), 0.0)
+        } finally {
+            kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.ENGLISH)
+        }
     }
 
     @Test fun `english prompts keep the established threshold after a skipped GPS fix`() {
@@ -79,7 +92,7 @@ class NavEngineSpokenDetailTest {
             }
             val events = NavEngine.update(r, state, east(1370.0), speedMps = 10.0, bearingDeg = 90.0).second
             val prompt = events.filterIsInstance<NavEvent.Speak>().single().text
-            assertTrue(prompt, prompt.contains("۱۳۰ متر"))
+            assertTrue(prompt, prompt.contains("۱۰۰ متر"))
             assertTrue(prompt, !prompt.contains("۱۵۰ متر"))
         } finally {
             kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.ENGLISH)

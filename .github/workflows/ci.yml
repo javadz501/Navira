@@ -58,7 +58,8 @@ permissions:
 # archived under an immutable versioned tag before the rolling preview release is replaced.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A one-off preserve marker queues this build without cancelling an already-running CI job.
+  cancel-in-progress: ${{ !contains(github.event.head_commit.message || '', '[preserve-previous-ci]') }}
 
 jobs:
   build:
