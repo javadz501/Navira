@@ -981,13 +981,24 @@ class MapViewModel @Inject constructor(
             val posOutlierStreak = intArrayOf(0)
             var lastAccM = Float.NaN // accuracy of the last fix the dot took, and when (issue #630)
             var lastAccRtNanos = 0L
-            locationProvider.updates().collect { loc ->
+            kotlinx.coroutines.flow.combine(
+                _state.map { it.navigating }.distinctUntilChanged(),
+                kenzo.app.navira.ui.AppVisibility.foreground,
+            ) { navigating, foreground ->
+                when {
+                    navigating -> 1_000L
+                    foreground -> 2_500L
+                    else -> null
+                }
+            }.distinctUntilChanged().collectLatest { intervalMs ->
+                if (intervalMs != null) locationProvider.updates(intervalMs).collect { loc ->
                 // Belt-and-suspenders with the startLocation guard: if this collector was already in
                 // flight when a replay began (cancel hadn't landed yet), drop every real fix while the
                 // trace is playing so it can't snap the puck back to the user's actual location.
                 if (_state.value.replaying) return@collect
                 val nowMs = android.os.SystemClock.elapsedRealtime()
-                val isGps = loc.provider == android.location.LocationManager.GPS_PROVIDER
+                val isGps = loc.provider == android.location.LocationManager.GPS_PROVIDER ||
+                    (loc.provider == kenzo.app.navira.core.location.FUSED_PROVIDER && loc.hasAccuracy() && loc.accuracy <= 50f)
                 // Provider gating, OsmAnd-style (useOnlyGPS): a NETWORK (BeaconDB wifi/cell) fix
                 // is routinely 100-1000 m off — trusted blindly it teleported the dot onto a
                 // parallel street, fired a spurious reroute, then teleported back when GPS
@@ -1134,8 +1145,8 @@ class MapViewModel @Inject constructor(
                 passAlert(here, speed?.toDouble(), nowMs)
                 // Drive turn-by-turn from here so navigation works even if the
                 // foreground NavigationService can't start (Android-14 FGS-location
-                // restrictions / GrapheneOS). No-op unless a session is active. GUIDANCE IS
-                // GPS-ONLY, and a coarse fix (accuracy worse than ~50 m) updates the dot but
+                // restrictions / GrapheneOS). No-op unless a session is active. Guidance accepts
+                // GNSS or a high-confidence fused fix; coarse fixes update the dot but
                 // must not steer it — OsmAnd's ACCURACY_FOR_ROUTING does the same. When
                 // guidance is starved of usable fixes for a while (urban canyon at 60-80 m
                 // accuracy for minutes), SAY so — the frozen banner used to be indistinguishable
@@ -1167,6 +1178,7 @@ class MapViewModel @Inject constructor(
                     if (_state.value.navStarved) _state.update { it.copy(navStarved = false) }
                 } else if (_state.value.navigating && nowMs - nav.lastNavFedMs > NAV_STARVED_MS && !_state.value.navStarved) {
                     _state.update { it.copy(navStarved = true) }
+                }
                 }
             }
         }
