@@ -981,13 +981,21 @@ class MapViewModel @Inject constructor(
             val posOutlierStreak = intArrayOf(0)
             var lastAccM = Float.NaN // accuracy of the last fix the dot took, and when (issue #630)
             var lastAccRtNanos = 0L
+            val stillnessSamples = kotlinx.coroutines.flow.flow {
+                while (true) {
+                    emit(kenzo.app.navira.core.location.Stillness.still)
+                    delay(1_000L)
+                }
+            }.distinctUntilChanged()
             kotlinx.coroutines.flow.combine(
                 _state.map { it.navigating }.distinctUntilChanged(),
                 kenzo.app.navira.ui.AppVisibility.foreground,
-            ) { navigating, foreground ->
+                stillnessSamples,
+            ) { navigating, foreground, stationary ->
                 when {
+                    navigating && stationary -> 2_500L
                     navigating -> 1_000L
-                    foreground -> 2_500L
+                    foreground -> 3_000L
                     else -> null
                 }
             }.distinctUntilChanged().collectLatest { intervalMs ->
