@@ -25,6 +25,9 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // Fused location backends. Runtime selection is GMS -> HMS -> Android LocationManager.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.huawei.hms:location:6.16.0.302")
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
