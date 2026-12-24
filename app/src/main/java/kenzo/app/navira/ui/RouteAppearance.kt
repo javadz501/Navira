@@ -18,7 +18,6 @@ object RouteAppearance {
         "Scarlet" to "#FF2400",
         "Amber" to "#FFBF00",
         "Zinzolin" to "#6C0277",
-        "Zarqa" to "#FF4500",
         "Platinum" to "#E5E4E2",
         "Genmetal" to "#2A3439",
     )

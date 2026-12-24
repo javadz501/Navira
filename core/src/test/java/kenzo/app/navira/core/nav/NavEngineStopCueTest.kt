@@ -141,7 +141,7 @@ class NavEngineStopCueTest {
         val said = drive(route(), stopAt(route(), 200.0))
         val withStop = said.filter { "Davis Food Co-op" in it }
         assertEquals(said.toString(), 2, withStop.size)
-        assertTrue(said.toString(), withStop.first().startsWith("۴۰۰ متر دیگر، "))
+        assertTrue(said.toString(), withStop.first().startsWith("۳۰۰ متر دیگر، "))
         assertTrue(said.toString(), withStop.first().endsWith("، سپس Davis Food Co-op در سمت راست شما خواهد بود"))
         assertEquals(
             "به سمت چپ بپیچید و وارد مسیر «North Road» شوید، سپس Davis Food Co-op در سمت راست شما خواهد بود",

@@ -1223,10 +1223,10 @@ internal class NavController(
         _state.update { it.copy(routeBar = kenzo.app.navira.core.nav.RouteBar.build(route, ns.nav.traveledM, routeBarMarks, totalM = routeBarTotalM)) }
     }
 
-    /** Show or hide the route bar (pref `route_bar`). */
+    /** The road-ahead safety strip is mandatory while navigating. */
     fun setRouteBar(on: Boolean) {
-        settingsPrefs.edit().putBoolean("route_bar", on).apply()
-        _state.update { it.copy(routeBarEnabled = on, routeBar = if (on) it.routeBar else null) }
+        settingsPrefs.edit().putBoolean("route_bar", true).apply()
+        _state.update { it.copy(routeBarEnabled = true) }
     }
 
     // Speed cameras projected onto the CURRENT route, in ascending along-route meters, plus the
@@ -1653,9 +1653,17 @@ internal class NavController(
                 MapViewModel.RoadCover.LOADED -> withContext(Dispatchers.Default) { kenzo.app.navira.data.RoadFeatures.controlsAlong(poly, 120.0) }
                     .also { android.util.Log.i("NaviraControls", "baked route controls=${it.size} pts=${poly.size} in ${android.os.SystemClock.elapsedRealtime() - t0} ms") }
                 MapViewModel.RoadCover.FAILED -> {
-                    android.util.Log.i("NaviraControls", "route road-features download FAILED")
-                    kenzo.app.navira.diag.TripNote.add("signs: the route's file did not load, falling back to what is in view")
-                    return@launch
+                    android.util.Log.i("NaviraControls", "route road-features download FAILED; trying Overpass")
+                    kenzo.app.navira.diag.TripNote.add("signs: the route's file did not load, trying the live road-data fallback")
+                    if (!liveFetch) return@launch
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            kenzo.app.navira.core.data.OverpassTrafficSignals.fetchControlsAlongCorridor(http, poly)
+                        }
+                    }.getOrNull() ?: run {
+                        android.util.Log.i("NaviraControls", "route corridor fallback FAILED")
+                        return@launch
+                    }
                 }
                 MapViewModel.RoadCover.NONE -> if (!liveFetch) return@launch else runCatching {
                     withContext(Dispatchers.IO) {
@@ -1701,13 +1709,21 @@ internal class NavController(
                 }
                 mapControls to groupedHumps
             }
-            val kept = if (merged.size <= MapViewModel.CONTROLS_ROUTE_CAP) merged else {
-                val lngScale = kotlin.math.cos(Math.toRadians(f.lat))
-                merged.sortedBy {
-                    val dLat = it.loc.lat - f.lat; val dLng = (it.loc.lng - f.lng) * lngScale
-                    dLat * dLat + dLng * dLng
-                }.take(MapViewModel.CONTROLS_ROUTE_CAP)
+            val lngScale = kotlin.math.cos(Math.toRadians(f.lat))
+            fun distanceFromStart(c: kenzo.app.navira.core.data.TrafficControl): Double {
+                val dLat = c.loc.lat - f.lat
+                val dLng = (c.loc.lng - f.lng) * lngScale
+                return dLat * dLat + dLng * dLng
             }
+            val sortedControls = merged.sortedBy(::distanceFromStart)
+            val priorityHumps = sortedControls
+                .filter { it.kind == kenzo.app.navira.core.data.TrafficControl.Kind.SPEED_HUMP }
+                .take(MapViewModel.CONTROLS_ROUTE_CAP)
+            val otherSlots = (MapViewModel.CONTROLS_ROUTE_CAP - priorityHumps.size).coerceAtLeast(0)
+            val kept = (priorityHumps + sortedControls
+                .filter { it.kind != kenzo.app.navira.core.data.TrafficControl.Kind.SPEED_HUMP }
+                .take(otherSlots))
+                .sortedBy(::distanceFromStart)
             android.util.Log.i("NaviraControls", "route corridor fetched=${res.size} merged=${merged.size} kept=${kept.size}")
             navControlsKey = key
             routeHumpMeters = humpMeters

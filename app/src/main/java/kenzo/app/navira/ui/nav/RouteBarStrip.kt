@@ -46,6 +46,7 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurface
     val lightImage = androidx.compose.runtime.remember { kenzo.app.navira.ui.map.trafficLightBitmap().asImageBitmap() }
     val stopImage = androidx.compose.runtime.remember { kenzo.app.navira.ui.map.stopSignBitmap().asImageBitmap() }
+    val humpImage = androidx.compose.runtime.remember { kenzo.app.navira.ui.map.speedHumpBitmap().asImageBitmap() }
     Column(modifier.width(STRIP_W.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             if (model.reachesDestination) "" else formatDistance(model.spanM),
@@ -86,6 +87,12 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
                         RouteBar.Mark.STOP -> androidx.compose.foundation.Image(
                             bitmap = stopImage, contentDescription = null,
                             modifier = Modifier.size(MINI.dp).span(p.at, p.at, kind = ROLE_DOT),
+                        )
+                        RouteBar.Mark.SPEED_HUMP -> androidx.compose.foundation.Image(
+                            bitmap = humpImage,
+                            contentDescription = null,
+                            modifier = Modifier.size(BADGE.dp).shadow(2.dp, CircleShape)
+                                .span(p.at, p.at, kind = ROLE_BADGE),
                         )
                         else -> Box(
                             Modifier

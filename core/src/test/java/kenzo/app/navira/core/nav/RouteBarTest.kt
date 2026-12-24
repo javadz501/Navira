@@ -85,9 +85,31 @@ class RouteBarTest {
         assertEquals(RouteBar.Mark.CAMERA, m.pins[0].kind)
     }
 
-    @Test fun `the bar stands down near the destination`() {
+    @Test fun `the bar stands down near the destination when no safety marker is ahead`() {
         val m = RouteBar.build(route(10_000.0, listOf(TrafficSpan(2, 9_950.0, 50.0))), traveledM = 9_800.0, windowM = 20_000.0)
-        assertTrue("a 200 m sliver is noise, the banner covers that stretch", m.isEmpty)
+        assertTrue("a 200 m sliver is noise when no safety marker is ahead", m.isEmpty)
+    }
+
+    @Test fun `a speed hump remains visible inside the final 400 meters`() {
+        val m = RouteBar.build(
+            route(10_000.0),
+            traveledM = 9_800.0,
+            markMeters = listOf(RouteBar.Mark.SPEED_HUMP to 9_900.0),
+            windowM = 20_000.0,
+        )
+        assertEquals(1, m.pins.size)
+        assertEquals(RouteBar.Mark.SPEED_HUMP, m.pins.single().kind)
+        assertTrue("the strip still reaches the destination", m.reachesDestination)
+    }
+
+    @Test fun `a speed hump badge wins over a nearby camera in the side safety strip`() {
+        val marks = listOf(
+            RouteBar.Mark.CAMERA to 5_000.0,
+            RouteBar.Mark.SPEED_HUMP to 5_030.0,
+        )
+        val m = RouteBar.build(route(10_000.0), traveledM = 0.0, markMeters = marks, windowM = 20_000.0)
+        assertEquals(1, m.pins.size)
+        assertEquals(RouteBar.Mark.SPEED_HUMP, m.pins.single().kind)
     }
 
     @Test fun `a point on the route is placed at its distance along it`() {

@@ -6442,7 +6442,7 @@ PropertyFactory.iconPadding(2f),
                 PropertyFactory.iconImage(Expression.get("icon")),
                 PropertyFactory.iconSize(controlsSize),
                 PropertyFactory.iconAllowOverlap(true),
-                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconIgnorePlacement(false), // claim the marker area like speed-camera badges
                 PropertyFactory.iconPadding(4f),
                 PropertyFactory.iconOffset(
                     Expression.switchCase(
@@ -11007,7 +11007,7 @@ private fun railCrossingBitmap(): Bitmap {
 
 /** Speed-hump marker: white rim, amber warning field, dark bump-on-a-road glyph. Covers OSM
  *  traffic_calming bump/hump/table/cushion - the shapes a driver feels. */
-private fun speedHumpBitmap(): Bitmap {
+internal fun speedHumpBitmap(): Bitmap {
     val s = 44
     val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)

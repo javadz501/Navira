@@ -275,7 +275,7 @@ jobs:
           VER="${{ steps.ver.outputs.name }}"
           CODE="${{ steps.ver.outputs.code }}"
           RELEASE_TAG="navira-v${VER}"
-          mapfile -t RELEASE_APKS < <(bash scripts/stage-apks.sh navira-maps navira-maps.apk)
+          mapfile -t RELEASE_APKS < <(bash scripts/stage-apks.sh "navira-maps-v${VER}" "navira-maps-v${VER}.apk")
           test "${#RELEASE_APKS[@]}" -eq 4
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
@@ -300,14 +300,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          RELEASE_TAG="navira-v${{ steps.ver.outputs.name }}"
+          VER="${{ steps.ver.outputs.name }}"
+          RELEASE_TAG="navira-v${VER}"
           META="$RUNNER_TEMP/navira-stable-release.json"
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$META"
           test "$(jq -r '.tag_name' "$META")" = "$RELEASE_TAG"
           test "$(jq -r '.prerelease' "$META")" = "false"
           test "$(jq -r '.draft' "$META")" = "false"
           test "$(jq -r '.target_commitish' "$META")" = "$GITHUB_SHA"
-          jq -e '[.assets[].name] | sort == ["navira-maps-arm64.apk", "navira-maps-armv7.apk", "navira-maps-x86.apk", "navira-maps-x86_64.apk"]' "$META" >/dev/null
+          jq -e --arg ver "$VER" '[.assets[].name] | sort == [("navira-maps-v" + $ver + "-arm64.apk"), ("navira-maps-v" + $ver + "-armv7.apk"), ("navira-maps-v" + $ver + "-x86.apk"), ("navira-maps-v" + $ver + "-x86_64.apk")]' "$META" >/dev/null
           echo "Verified stable release $RELEASE_TAG for $GITHUB_SHA."
 
       - name: Keep only the latest Navira app release

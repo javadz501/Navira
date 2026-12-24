@@ -21,7 +21,7 @@ object RouteBar {
     /** What a mark on the bar represents. The kinds are exactly the ones Navira already draws on the
      *  map, so the bar can never claim knowledge the map does not have. */
     /** [priority]: which member of a merged cluster is drawn (higher wins); badges beat dots. */
-    enum class Mark(val priority: Int) { SIGNAL(0), STOP(1), SPEED_HUMP(2), RAIL_CROSSING(3), CAMERA(4) }
+    enum class Mark(val priority: Int) { SIGNAL(0), STOP(1), SPEED_HUMP(5), RAIL_CROSSING(3), CAMERA(4) }
 
     /** A congestion band, as a fraction of the REMAINING trip: 0 = where you are, 1 = destination.
      *  [level] is Google's grade (1 moderate, 2 heavy, 3+ severe). */
@@ -93,7 +93,12 @@ object RouteBar {
         val total = totalM?.takeIf { it > 0.0 } ?: route.distanceMeters
         val done = traveledM.coerceIn(0.0, total)
         val remaining = total - done
-        if (remaining < MIN_REMAINING_M) return Model(emptyList(), emptyList(), remaining, true)
+        val hasUpcomingHump = markMeters.any { (kind, meters) ->
+            kind == Mark.SPEED_HUMP && meters > done && meters <= total
+        }
+        if (remaining < MIN_REMAINING_M && !hasUpcomingHump) {
+            return Model(emptyList(), emptyList(), remaining, true)
+        }
 
         // The bar covers the next [windowM] of road, or the rest of the trip when that is nearer.
         val end = minOf(total, done + windowM)

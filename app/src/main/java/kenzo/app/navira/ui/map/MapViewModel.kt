@@ -256,7 +256,7 @@ data class MapUiState(
     // static road furniture already fetched along the corridor. Recomputed on progress, not per
     // frame; empty whenever the bar has nothing honest to show.
     val routeBar: kenzo.app.navira.core.nav.RouteBar.Model? = null,
-    val routeBarEnabled: Boolean = false,
+    val routeBarEnabled: Boolean = true,
     val speedCameras: List<kenzo.app.navira.core.data.SpeedCamera> = emptyList(), // fixed radar cameras (OSM), opt-in layer
     val transitStops: List<kenzo.app.navira.core.data.transit.Transitous.MapStop> = emptyList(), // canonical GTFS stops (Transitous), high zoom
     // Rail track around the view with each line's own color (Transitous map/routes), while
@@ -7808,10 +7808,11 @@ class MapViewModel @Inject constructor(
         }
     }
 
-    /** Reflect the persisted route-bar flag into UI state (pref `route_bar`, default off - it is
-     *  extra chrome on the nav screen, so it should be asked for, not imposed). */
-    fun refreshRouteBar() =
-        _state.update { it.copy(routeBarEnabled = settingsPrefs.getBoolean("route_bar", false)) }
+    /** Keep the road-ahead safety strip enabled on every navigation session. */
+    fun refreshRouteBar() {
+        settingsPrefs.edit().putBoolean("route_bar", true).apply()
+        _state.update { it.copy(routeBarEnabled = true) }
+    }
 
     fun refreshTripRecording() =
         _state.update {

@@ -1340,18 +1340,16 @@ fun MapScreen(
         }
 
         // --- top overlay: nav banner while navigating, else search ----------
-        // Route bar (issue #228): the road ahead as a strip down the LEFT edge, opposite the
-        // right-edge FAB stack so it competes with nothing. Portrait only and never in PiP - issue
-        // #297 is already about landscape being crowded, and adding a permanent strip there would
-        // make that worse rather than better.
+        // The road-ahead strip stays visible in portrait, landscape and PiP. It is the persistent
+        // safety channel for upcoming speed humps and other mapped road controls.
         state.routeBar?.let { bar ->
-            if (state.navigating && !landscapeChrome && !pipUi && !bar.isEmpty) {
+            if (state.navigating && !bar.isEmpty) {
                 kenzo.app.navira.ui.nav.RouteBarStrip(
                     model = bar,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .padding(start = 8.dp)
-                        .fillMaxHeight(0.46f),
+                        .padding(start = if (pipUi) 2.dp else 8.dp)
+                        .fillMaxHeight(if (pipUi) 0.9f else if (landscapeChrome) 0.68f else 0.46f),
                 )
             }
         }

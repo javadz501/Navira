@@ -82,9 +82,8 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             hint = stringResource(R.string.settings_route_picker_hint),
         )
 
-        // Route bar (issue #228). Off by default: it is extra chrome on the nav screen, and the
-        // congestion color already on the route line covers some of the same ground.
-        var routeBar by remember { mutableStateOf(prefs.getBoolean("route_bar", false)) }
+        // The road-ahead strip is always active during navigation; no opt-out can hide mapped
+        // speed humps from the side safety display.
         GroupDivider()
         // Arrows on the route at the turns ahead (issue #804), on by default.
         ToggleRow(
@@ -92,13 +91,6 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             checked = kenzo.app.navira.ui.TurnArrows.on.value,
             onCheckedChange = { kenzo.app.navira.ui.TurnArrows.set(context, it) },
             hint = stringResource(R.string.settings_turn_arrows_hint),
-        )
-        GroupDivider()
-        ToggleRow(
-            label = stringResource(R.string.settings_route_bar),
-            checked = routeBar,
-            onCheckedChange = { routeBar = it; vm.setRouteBar(it) },
-            hint = stringResource(R.string.settings_route_bar_hint),
         )
         GroupDivider()
         ToggleRow(
