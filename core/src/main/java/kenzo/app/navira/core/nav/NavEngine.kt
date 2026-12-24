@@ -1057,7 +1057,7 @@ object NavEngine {
                     val band = if (SpokenDetail.exitLike(m.type) || speedMps >= SpokenDetail.FAST_MPS) far else near
                     val line = if (SpokenDetail.exitLike(m.type)) nav().repeatShort(m.spokenInstruction())
                         else nav().repeatShort(m.instructionNoRoad ?: m.spokenInstruction())
-                    if (leg >= band * 0.85) out += nav().inThen(spokenDistance(band, imperial), line)
+                    if (leg >= band * 0.85) out += nav().inThen(spokenDistance(spokenPromptDistance(band, band), imperial), line)
                 }
                 continue
             }
@@ -1072,9 +1072,9 @@ object NavEngine {
             val anyApproach = leg >= approach * 0.85 || said.isNotEmpty()
             val now = if (anyApproach) short(m, m.spokenInstruction()) else nav().spokenSign(m.spokenInstruction())
             val lines = ArrayList<String>()
-            if (farSpoken && 0 !in said) lines += nav().inThen(spokenDistance(far, imperial), if (lane != null) full else lightLead(m, far, full))
+            if (farSpoken && 0 !in said) lines += nav().inThen(spokenDistance(spokenPromptDistance(far, far), imperial), if (lane != null) full else lightLead(m, far, full))
             if (leg >= approach * 0.85 && 1 !in said) lines += nav().inThen(
-                spokenDistance(approach, imperial),
+                spokenDistance(spokenPromptDistance(approach, approach), imperial),
                 if (farSpoken || said.isNotEmpty()) lightLead(m, approach, brief) else if (lane != null) full else lightLead(m, approach, full),
             )
             val ringSaid = m.type == ManeuverType.ROUNDABOUT && (leg >= near * 0.85 || 1 in said)

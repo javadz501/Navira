@@ -56,6 +56,19 @@ class NavEngineSpokenDetailTest {
         assertEquals(3, approach(turn, 10.0).first.size)
     }
 
+    @Test fun `Persian prepared prompts use the same conservative distance bucket as live speech`() {
+        kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.forLanguageTag("fa-IR"))
+        try {
+            SpokenDetail.mode = SpokenDetail.Mode.BRIEF
+            val prepared = NavEngine.upcomingPrompts(turn, fromStep = 1, spoken = emptySet(), speedMps = 10.0, imperial = false)
+            assertEquals(1, prepared.size)
+            assertTrue(prepared.single(), prepared.single().contains("۱۰۰ متر"))
+            assertTrue(prepared.single(), !prepared.single().contains("۱۵۰ متر"))
+        } finally {
+            kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.ENGLISH)
+        }
+    }
+
     @Test fun `Persian spoken distance uses conservative natural buckets`() {
         kenzo.app.navira.core.i18n.NavStringsRegistry.setLocale(java.util.Locale.forLanguageTag("fa-IR"))
         try {
