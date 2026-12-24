@@ -123,8 +123,12 @@ object RouteBar {
                 // member is the one that says the most: a camera or a crossing (a badge) over a
                 // light or a stop sign (a dot). ALPR cameras are mounted at signaled junctions,
                 // so keeping the first member by distance hid the camera behind the light's dot.
-                if (acc.isEmpty() || item.second - acc.last().second >= PIN_MERGE_M) acc += item
-                else if (item.first.priority > acc.last().first.priority) acc[acc.lastIndex] = item
+                val previous = acc.lastOrNull()
+                val bothAreDifferentSafetyBadges = previous != null && previous.first != item.first &&
+                    (previous.first == Mark.SPEED_HUMP || previous.first == Mark.CAMERA) &&
+                    (item.first == Mark.SPEED_HUMP || item.first == Mark.CAMERA)
+                if (previous == null || item.second - previous.second >= PIN_MERGE_M || bothAreDifferentSafetyBadges) acc += item
+                else if (item.first.priority > previous.first.priority) acc[acc.lastIndex] = item
                 acc
             }
             .map { (kind, m) -> Pin(kind, frac(m)) }

@@ -47,7 +47,27 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
     val lightImage = androidx.compose.runtime.remember { kenzo.app.navira.ui.map.trafficLightBitmap().asImageBitmap() }
     val stopImage = androidx.compose.runtime.remember { kenzo.app.navira.ui.map.stopSignBitmap().asImageBitmap() }
     val humpImage = androidx.compose.runtime.remember { kenzo.app.navira.ui.map.speedHumpBitmap().asImageBitmap() }
-    Column(modifier.width(STRIP_W.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // When a camera and a speed hump are within the normal merge distance, keep both badges in
+    // separate lanes instead of drawing one over the other.
+    val secondBadgeLane = androidx.compose.runtime.remember(model.pins, model.spanM) {
+        buildSet {
+            var previousSafetyIndex: Int? = null
+            model.pins.forEachIndexed { index, current ->
+                if (current.kind == RouteBar.Mark.CAMERA || current.kind == RouteBar.Mark.SPEED_HUMP) {
+                    val previousIndex = previousSafetyIndex
+                    if (previousIndex != null) {
+                        val previous = model.pins[previousIndex]
+                        val closeMixedPair = previous.kind != current.kind &&
+                            kotlin.math.abs(current.at - previous.at) * model.spanM < 60.0
+                        if (closeMixedPair && previousIndex !in this) add(index)
+                    }
+                    previousSafetyIndex = index
+                }
+            }
+        }
+    }
+    val stripWidth = STRIP_W + if (secondBadgeLane.isEmpty()) 0 else BADGE + 2
+    Column(modifier.width(stripWidth.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             if (model.reachesDestination) "" else formatDistance(model.spanM),
             style = MaterialTheme.typography.labelSmall,
@@ -76,7 +96,8 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
                             .span(b.from, b.to, kind = ROLE_BAND),
                     )
                 }
-                for (p in model.pins) {
+                for ((index, p) in model.pins.withIndex()) {
+                    val badgeRole = if (index in secondBadgeLane) ROLE_BADGE_ALT else ROLE_BADGE
                     when (p.kind) {
                         // A light and a stop sign are the map's own glyphs on the track (issue #828),
                         // the light's housing and the sign's octagon; small, since a town has many of both.
@@ -92,7 +113,7 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
                             bitmap = humpImage,
                             contentDescription = null,
                             modifier = Modifier.size(BADGE.dp).shadow(2.dp, CircleShape)
-                                .span(p.at, p.at, kind = ROLE_BADGE),
+                                .span(p.at, p.at, kind = badgeRole),
                         )
                         else -> Box(
                             Modifier
@@ -100,7 +121,7 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
                                 .shadow(2.dp, CircleShape)
                                 .clip(CircleShape)
                                 .background(pinColor(p.kind))
-                                .span(p.at, p.at, kind = ROLE_BADGE),
+                                .span(p.at, p.at, kind = badgeRole),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -151,11 +172,16 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
                 }
                 val trackCx = TRACK_COL.dp.roundToPx() / 2
                 val badgeCx = TRACK_COL.dp.roundToPx() + 2.dp.roundToPx() + BADGE.dp.roundToPx() / 2
+                val secondBadgeCx = badgeCx + BADGE.dp.roundToPx() + 2.dp.roundToPx()
                 layout(w, h) {
                     for ((p, d, kind) in placed) {
                         // Badges ride in their own lane to the right; the track, its congestion
                         // bands, the dots and the arrow stay in the track column.
-                        val cx = if (kind == ROLE_BADGE) badgeCx else trackCx
+                        val cx = when (kind) {
+                            ROLE_BADGE -> badgeCx
+                            ROLE_BADGE_ALT -> secondBadgeCx
+                            else -> trackCx
+                        }
                         val x = (cx - p.width / 2).coerceAtLeast(0)
                         val y = when (kind) {
                             ROLE_TRACK -> inset
@@ -170,7 +196,7 @@ fun RouteBarStrip(model: RouteBar.Model, modifier: Modifier = Modifier) {
     }
 }
 
-private const val STRIP_W = 52 // the track column plus a badge lane beside it
+private const val STRIP_W = 54 // the track column plus one badge lane beside it
 private const val TRACK_COL = 26 // the track/dots/arrow column (a badge-wide column, so the arrow fits)
 private const val TRACK_W = 8
 private const val BADGE = 26
@@ -180,6 +206,7 @@ private const val ROLE_TRACK = 0
 private const val ROLE_BAND = 1
 private const val ROLE_DOT = 2
 private const val ROLE_BADGE = 3
+private const val ROLE_BADGE_ALT = 5
 private const val ROLE_PUCK = 4
 
 private fun congestionColor(level: Int): Color = when {

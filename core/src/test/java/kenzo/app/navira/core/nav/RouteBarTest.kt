@@ -114,14 +114,14 @@ class RouteBarTest {
         assertTrue("the strip still reaches the destination", m.reachesDestination)
     }
 
-    @Test fun `a speed hump badge wins over a nearby camera in the side safety strip`() {
+    @Test fun `a nearby speed hump and camera both remain visible in the side safety strip`() {
         val marks = listOf(
             RouteBar.Mark.CAMERA to 5_000.0,
             RouteBar.Mark.SPEED_HUMP to 5_030.0,
         )
         val m = RouteBar.build(route(10_000.0), traveledM = 0.0, markMeters = marks, windowM = 20_000.0)
-        assertEquals(1, m.pins.size)
-        assertEquals(RouteBar.Mark.SPEED_HUMP, m.pins.single().kind)
+        assertEquals(2, m.pins.size)
+        assertEquals(setOf(RouteBar.Mark.CAMERA, RouteBar.Mark.SPEED_HUMP), m.pins.map { it.kind }.toSet())
     }
 
     @Test fun `a point on the route is placed at its distance along it`() {
