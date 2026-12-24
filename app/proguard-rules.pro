@@ -6,6 +6,12 @@
 # persisted nav state.
 -keepnames class kenzo.app.navira.core.model.** { *; }
 
+# Huawei Location Kit resolves selected service and callback types reflectively.
+-keep class com.huawei.hms.** { *; }
+-keep class com.huawei.location.** { *; }
+-keep class com.huawei.hianalytics.** { *; }
+-dontwarn com.huawei.hms.**
+
 # sherpa-onnx neural-TTS runtime (vendored AAR). Its JNI resolves the Kotlin config classes AND
 # their fields by their ORIGINAL fully-qualified names (FindClass / GetFieldID) at OfflineTts init.
 # R8 renaming/stripping them makes the native side throw ClassNotFoundError and SIGABRT the process
