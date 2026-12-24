@@ -376,9 +376,7 @@
     <string name="settings_road_label">نام خیابان فعلی</string>
     <string name="settings_road_label_bar">بالای نوار پایین</string>
     <string name="settings_road_label_hint">نام خیابانی را که هنگام رانندگی در آن هستید، تعیین می‌کند کجا نمایش داده شود.</string>
-    <string name="settings_route_line_appearance">ظاهر خط مسیر</string>
-    <string name="settings_route_line_color">رنگ خط مسیر</string>
-    <string name="settings_turn_arrow_color">رنگ فلش گردش</string>
+    <string name="settings_route_line_color">رنگ خط نشانگر مسیر</string>
     <string name="place_icon_color">رنگ نماد</string>
     <string name="place_icon_color_title">رنگ نماد نقشه برای %1$s</string>
     <string name="color_picker_hex">رنگ HEX (شش رقم)</string>
