@@ -16,35 +16,6 @@ on:
         description: Force a release if main has not moved (nightly on main, stable on Navira)
         type: boolean
         default: false
-  push:
-    branches: [ main, canary, persian, Navira ]
-    # Docs-only pushes don't build or cut a nightly - nothing in the APK changed, and
-    # every push was minting a release (a dozen doc commits on 2026-07-09 became a dozen
-    # identical nightlies). A push that MIXES docs and code still builds: paths-ignore
-    # only skips when every changed file matches. Escape hatch either way: put
-    # "[skip ci]" in the commit subject to suppress a run, or touch any code file to
-    # force one. Keep this list to things that provably never reach the APK - workflow
-    # files are NOT ignored on purpose (they change the build itself). The cron nightly
-    # reads the same list from scripts/app-changed.sh; keep the two in step.
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'fdroid/metadata/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'site/**'
-  pull_request:
-    branches: [ main ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'fdroid/metadata/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'site/**'
-
 # `contents: write` is needed to publish channel releases. Publish steps are
 # restricted to main/canary/persian/Navira; pull requests never publish.
 permissions:
@@ -60,6 +31,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/Navira'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -379,95 +351,3 @@ jobs:
             gh release create canary --prerelease --target "$GITHUB_SHA" --title "Navira $VER" --notes "$NOTES" "${APKS[@]}"
           }
           gh_retry publish_canary
-
-      - name: Publish nightly (prerelease)
-        # The nightly channel: ONE prerelease per day from the cron (or an on-demand
-        # dispatch for an urgent fix), never per push. Obtainium users who want nightlies
-        # turn on "include prereleases"; everyone else keeps tracking the latest stable
-        # release, which the weekly promote-stable workflow produces by flipping the
-        # newest nightly to a full release (same APK, no rebuild; nothing checks its health).
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Nothing new since the last nightly -> no release (the cron fires daily
-          # regardless; force=true on a manual dispatch overrides for a same-code recut).
-          LAST="$(git tag -l 'v0.[0-9]*' --sort=-v:refname | head -n1)"
-          if [ -n "$LAST" ] && \
-             [ "$(git rev-parse "${LAST}^{commit}")" = "$(git rev-parse HEAD)" ] && \
-             [ "${{ github.event.inputs.force || 'false' }}" != "true" ]; then
-            echo "main has not moved since $LAST - no nightly today."
-            exit 0
-          fi
-          # The cron skips a main that moved only in docs, the website or repo metadata (the
-          # weekly reach snapshot cut identical nightlies). A dispatch always cuts.
-          if [ -n "$LAST" ] && [ "${{ github.event_name }}" = "schedule" ] && \
-             ! bash scripts/app-changed.sh "$LAST" HEAD; then
-            echo "only docs or the website changed since $LAST - no nightly today."
-            exit 0
-          fi
-          VER="0.5.${{ github.run_number }}"
-          mapfile -t APKS < <(bash scripts/stage-apks.sh navira-maps "navira-maps-v${VER}.apk")
-          # Build the changelog from the commit subjects since the previous release. Our commit
-          # subjects are written as plain-language changelog lines, so this reads as real release
-          # notes (what Obtainium shows people), not a raw hash dump.
-          PREV="$LAST"
-          if [ -n "$PREV" ]; then
-            LOG="$(bash scripts/changelog.sh "${PREV}..HEAD")"
-            COMPARE="**Full changelog:** https://github.com/${{ github.repository }}/compare/${PREV}...v${VER}"
-          else
-            LOG="$(bash scripts/changelog.sh -n 20 HEAD)"
-            COMPARE=""
-          fi
-          [ -z "$LOG" ] && LOG="- Maintenance and internal changes"
-          # The title and the first line say NIGHTLY: the release page listed nightlies and
-          # stables with the same "Vela 0.5.N" title and only the prerelease badge apart, and the
-          # in-app What's new dialog shows the body verbatim, so people could not tell which
-          # channel they were reading (user 2026-09-21). promote-stable.yml retitles and rewrites.
-          NOTES="$(printf 'Nightly build.\n\nWhat'\''s changed in %s\n\n%s\n\n%s\n' "$VER" "$LOG" "$COMPARE")"
-          source scripts/gh-retry.sh
-          publish_nightly() {
-            # A try refused half way (release made, an upload refused) is cleared before the next.
-            gh release delete "v${VER}" --yes --cleanup-tag 2>/dev/null || true
-            gh release create "v${VER}" \
-              --title "Navira $VER nightly" \
-              --target "$GITHUB_SHA" \
-              --prerelease \
-              --notes "$NOTES" \
-              "${APKS[@]}"
-          }
-          gh_retry publish_nightly
-
-      - name: Prune old nightlies (stables are kept for good)
-        # STABLES ARE NEVER DELETED. They are the changelog, they are what somebody bisecting a
-        # regression needs to install, and their download counters are the only measure of reach
-        # this project has - a deleted release takes its counter with it. One a week at about a
-        # hundred megabytes is nothing beside the data catalogs this repo already hosts.
-        #
-        # Nightlies keep a rolling thirty, which is a month of bisect range and a month for the
-        # weekly reach snapshot (docs/stats) to record one before it goes.
-        #
-        # The FULL list of app releases, newest first (scripts/app-releases.sh): an earlier version
-        # used `gh release list --limit 200` and never saw past the newest 200, so hundreds of
-        # early nightlies sat untouched forever.
-        # The tag filter is LOAD BEARING: the infrastructure releases (tts-runtime, poi-packs,
-        # basemap-tiles, obf-regions, places-overlays, road-features, flock-cameras, asr-models)
-        # are prereleases too and host live download assets - only v0.* tags are app releases;
-        # never widen this filter.
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # A listing that fails prunes nothing: the nightly above is already out, and a red
-          # run here would stop a release that is waiting on this one.
-          if ! GH_RETRY_TRIES=3 bash scripts/app-releases.sh > /tmp/app-releases.txt; then
-            echo "::warning::Could not list the releases; nothing pruned this run."
-            exit 0
-          fi
-          awk -F'\t' '$2 == "true" { print $1 }' /tmp/app-releases.txt | tail -n +31 > /tmp/doomed.txt
-          echo "keeping every stable; pruning $(wc -l < /tmp/doomed.txt) old nightlies"
-          while read -r tag; do
-            [ -n "$tag" ] || continue
-            echo "pruning $tag"
-            gh release delete "$tag" --yes --cleanup-tag || true
-          done < /tmp/doomed.txt
